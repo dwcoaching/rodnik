@@ -8,6 +8,7 @@
     <meta name="robots" content="noindex">
     <title>Raster lab · Rodnik.today</title>
     @vite(['resources/css/app.css', 'resources/js/rasterLab/index.js'])
+    <x-randa />
 </head>
 <body class="h-screen overflow-hidden bg-stone-100 text-sm text-gray-700">
 <div class="flex h-full" x-data="rasterLab" x-init="trackZoom()">

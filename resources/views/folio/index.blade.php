@@ -19,6 +19,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireScriptConfig
         <!-- Scripts -->
+        <x-randa />
     </head>
     <body class="folio">
         <div>

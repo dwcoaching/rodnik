@@ -15,6 +15,7 @@
             .value { text-align: right; }
             td, th { padding: 4px 8px; }
         </style>
+        <x-randa />
     </head>
     <body>
         @foreach ($resultSet as $areaName => $stats)

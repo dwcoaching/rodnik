@@ -15,6 +15,7 @@
             .value { text-align: right; }
             td, th { padding: 4px 8px; }
         </style>
+        <x-randa />
     </head>
     <body>
         <h1>{{ __('ui.moscow_stats.title') }}</h1>

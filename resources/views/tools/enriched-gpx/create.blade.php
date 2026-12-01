@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{{ __('ui.tools.enrich_gpx_title') }}</title>
+        <x-randa />
     </head>
     <body>
         <h1>{{ __('ui.tools.enrich_gpx_title') }}</h1>

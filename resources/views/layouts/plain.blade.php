@@ -43,6 +43,7 @@
             </script>
             <noscript><div><img src="https://mc.yandex.ru/watch/90143259" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
         <!-- /Yandex.Metrika counter -->
+        <x-randa />
     </head>
     <body class="w-full min-h-screen bg-stone-100 flex flex-col">
         <div class="fixed right-3 top-3 z-10">

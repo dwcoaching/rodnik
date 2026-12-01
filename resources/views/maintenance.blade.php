@@ -13,6 +13,7 @@
         <meta name="theme-color" content="#ffffff">
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        <x-randa />
     </head>
     <body>
         <div class="grid min-h-screen w-full place-items-center bg-[#f3f4f6] bg-cover bg-center">
