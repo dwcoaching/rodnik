@@ -1,6 +1,7 @@
 import { Vector as VectorLayer } from 'ol/layer';
 import style from '@/styles/track.js';
 import TrackSource from '@/sources/track.js';
+import { forgetLastTrack } from '@/lastTrack.js';
 
 export default class TrackLayer extends VectorLayer {
     constructor() {
@@ -15,10 +16,10 @@ export default class TrackLayer extends VectorLayer {
 
     restoreFromLocalStorage() {
         let content;
-        try { content = localStorage.getItem('uploadedGPXTrack'); } catch { return; }
-        if (content) {
-            this.isUploaded.value = this.getSource().setFromGPXString(content) !== false;
-        }
+        try { content = localStorage.getItem('uploadedGPXTrack'); } catch { return false; }
+        if (!content) return false;
+        this.isUploaded.value = this.getSource().setFromGPXString(content) !== false;
+        return this.isUploaded.value;
     }
 
     clearFromLocalStorage() {
@@ -29,7 +30,10 @@ export default class TrackLayer extends VectorLayer {
         this.getSource().clear()
         window.rodnikMap.tracks?.clear();
         window.rodnikMap.buffer.clear()
-        if (persist) this.clearFromLocalStorage()
+        if (persist) {
+            this.clearFromLocalStorage()
+            forgetLastTrack()
+        }
         this.isUploaded.value = false
         window.rodnikMap.notifySharedStateChange?.();
     }

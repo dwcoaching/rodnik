@@ -49,6 +49,7 @@ import trans from '@/i18n';
 import locationErrorStatus from './locationErrorStatus.js';
 import localizedControls from '@/localizedControls';
 import Tracks from './tracks.js';
+import { forgetLastTrack, readLastTrack, rememberLastTrack } from './lastTrack.js';
 import createMapView from './mapView.js';
 import { captureTrackNavigationState, trackGeoJson } from './trackNavigationState.js';
 import { afterMapUiReady, normalizeSharedMapState, sharedMapFilters, sharedMapPage, sharedMapSources } from './sharedMapState.js';
@@ -321,8 +322,10 @@ export default class OpenLayersMap {
                 await this.restoreSharedState(this.initialSharedState, { track: this.sharedConfig.track ?? null });
             } else if (this.sharedConfig.track) {
                 this.loadSharedTrack(this.sharedConfig.track, { fit: true });
-            } else {
-                this.trackLayer.restoreFromLocalStorage();
+            } else if (!this.trackLayer.restoreFromLocalStorage()) {
+                // A GPX file still in local storage was never saved and is newer than the remembered track.
+                const lastTrack = readLastTrack();
+                if (lastTrack) this.loadSharedTrack(lastTrack);
             }
             if (!this.disposed && this.sharedConfig.localTrack) this.restoreLocalTrack(this.sharedConfig.localTrack);
         });
@@ -626,6 +629,8 @@ export default class OpenLayersMap {
         this.previousQueryParameters = { ...saved.page };
         Object.assign(this.queryParameters, saved.page, { coordinates: null });
         if (track !== undefined) {
+            // A link or saved map without a track shows the map without one, so nothing is remembered.
+            if (!track) forgetLastTrack();
             this.trackLayer.clear({ persist: false });
             this.tracks.load(track);
         }
@@ -687,7 +692,11 @@ export default class OpenLayersMap {
     }
 
     trackPersistenceChanged() {
-        if (this.sharedTrack?.status === 'saved') this.trackLayer.clearFromLocalStorage();
+        if (this.sharedTrack?.status === 'saved') {
+            this.trackLayer.clearFromLocalStorage();
+            rememberLastTrack(this.sharedTrack.token);
+        }
+        if (this.sharedTrack?.status === 'missing') forgetLastTrack();
         if (this.sharedTrack?.status === 'missing' && this.filters.along) {
             this.filters.along = false;
             this.updateFilterStyles();

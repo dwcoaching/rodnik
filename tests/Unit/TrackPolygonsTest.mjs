@@ -530,7 +530,7 @@ test('GPX storage quota failure preserves the loaded track and removes the previ
 test('restoring GPX rebuilds its polygon and removing a track also clears polygon state', (t) => {
     const events = [];
     globals(t, {
-        localStorage: { getItem: () => 'saved GPX', removeItem: () => events.push('remove-cache') },
+        localStorage: { getItem: () => 'saved GPX', removeItem: key => events.push(['remove', key]) },
         window: { rodnikMap: {
             buffer: { clear: () => events.push('clear-polygon') },
             tracks: { clear: () => events.push('clear-shared-track') },
@@ -546,11 +546,12 @@ test('restoring GPX rebuilds its polygon and removing a track also clears polygo
         isUploaded: { value: false },
     };
 
-    TrackLayer.prototype.restoreFromLocalStorage.call(layer);
+    assert.equal(TrackLayer.prototype.restoreFromLocalStorage.call(layer), true);
     assert.equal(layer.isUploaded.value, true);
     TrackLayer.prototype.clear.call(layer);
     assert.equal(layer.isUploaded.value, false);
     assert.deepEqual(events, [
-        ['restore', 'saved GPX'], 'clear-track', 'clear-shared-track', 'clear-polygon', 'remove-cache', 'notify-shared-state',
+        ['restore', 'saved GPX'], 'clear-track', 'clear-shared-track', 'clear-polygon',
+        ['remove', 'uploadedGPXTrack'], ['remove', 'rodnik.lastTrack'], 'notify-shared-state',
     ]);
 });
