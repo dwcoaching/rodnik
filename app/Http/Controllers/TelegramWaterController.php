@@ -56,7 +56,8 @@ final class TelegramWaterController
             if (str_starts_with($line, '#')) {
                 continue;
             }
-            [$posts, $date, $target, $area, $state, $en, $rawQuotes, $visit, $type, $conditions] = array_pad(explode('|', $line), 10, '');
+            [$posts, $date, $target, $area, $state, $en, $rawQuotes, $visit, $type, $conditions, $location] = array_pad(explode('|', $line), 11, '');
+            [$postLat, $postLon] = explode(',', $location);
             $tags = explode(',', $conditions);
             $quality = array_values(array_intersect($tags, ['good', 'uncertain', 'bad']))[0] ?? '';
             [$visitedAt, $dateNote] = match (true) {
@@ -80,7 +81,7 @@ final class TelegramWaterController
             $creditEn = "From the Telegram group “Ликийская тропа онлайн” (posted {$date})";
             $creditRu = "Из чата «Ликийская тропа онлайн» в Telegram (публикация от {$date})";
             $key = $post.'-'.str_replace(['.', ','], ['_', '-'], $target);
-            $items[$key] = compact('quotes', 'messages', 'post', 'date', 'target', 'area', 'state', 'en', 'ru', 'visitedAt', 'dateNote', 'tags', 'quality', 'type', 'region', 'url', 'creditEn', 'creditRu');
+            $items[$key] = compact('postLat', 'postLon', 'quotes', 'messages', 'post', 'date', 'target', 'area', 'state', 'en', 'ru', 'visitedAt', 'dateNote', 'tags', 'quality', 'type', 'region', 'url', 'creditEn', 'creditRu');
         }
         return $items;
     }
@@ -223,6 +224,12 @@ final class TelegramWaterController
         $passages = $this->passages($item['quotes']);
         $next = $this->nextPending($pending, $key, $items);
         $sources = $this->sources($item);
+        foreach ($sources as $source) {
+            $source->distance = (int) round(hypot(
+                ($source->latitude - $item['postLat']) * 111100,
+                ($source->longitude - $item['postLon']) * 111100 * cos(deg2rad((float) $item['postLat']))
+            ));
+        }
         $sources->load(['visibleReports' => fn ($q) => $q->orderByDesc('visited_at')]);
         $photos = [];
         if (isset($pending[$key])) {

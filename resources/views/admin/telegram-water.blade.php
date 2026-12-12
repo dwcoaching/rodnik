@@ -94,6 +94,8 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <section>
 <div class="row spread"><h2>Original post & photos</h2><small>{{ $item['date'] }}</small></div>
 <h3>Suggested for {{ $item['type'] ? $item['target'] : '#'.str_replace(',', ' or #', $item['target']) }}</h3>
+<a class="btn" target="_blank" rel="noopener" href="/#m=18/{{ $item['postLat'] }}/{{ $item['postLon'] }}">Center Rodnik on Telegram location ↗</a>
+<p class="hint">{{ $item['postLat'] }}, {{ $item['postLon'] }}</p>
 <p class="hint">Only the highlighted words go into the Russian quote. […] marks a gap.</p>
 @foreach($passages as $id => $chunks)
 <a href="https://t.me/LikyaYoluinfo/{{ $id }}" target="_blank" rel="noopener noreferrer">Telegram #{{ $id }} ↗</a>
@@ -133,15 +135,12 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <form method="post" action="{{ $submit($key) }}" id="publish">
 @csrf
 <div class="row spread"><h2>Rodnik source</h2><small>{{ $item['type']?'Check the location':'Existing source' }}</small></div>
-@if($item['type'])
-@php([$lat,$lon]=explode(',',$item['target']))
-<p><a href="/#m=17/{{ $lat }}/{{ $lon }}" target="_blank">Map at {{ $lat }}, {{ $lon }} ↗</a></p>
-@endif
+
 @if($sources->count()>1 || ($canCreate && $sources->isNotEmpty()))<div class="notice warn">Check the pin and existing reports before choosing a location.</div>@endif
 @foreach($sources as $source)
 <div class="pin">
 <div class="row spread">
-<label><input required type="radio" name="target" value="{{ $source->id }}" @checked(old('target',($sources->count()===1 && !$canCreate)?$source->id:null)==$source->id)> {{ $source->type ?: 'Water source' }} {{ isset($source->distance)?' · '.$source->distance.' m':'' }}</label>
+<label><input required type="radio" name="target" value="{{ $source->id }}" @checked(old('target',($sources->count()===1 && !$canCreate)?$source->id:null)==$source->id)> {{ $source->type ?: 'Water source' }} · {{ $source->distance }} m from Telegram point</label>
 <a target="_blank" href="/{{ $source->id }}/">#{{ $source->id }} ↗</a></div>
 <small>{{ $source->latitude }}, {{ $source->longitude }} · {{ $source->visibleReports->count() }} {{ Str::plural('report', $source->visibleReports->count()) }}</small>
 @if($source->visibleReports->isNotEmpty())
