@@ -51,6 +51,7 @@ final class TelegramWaterController
 
     private function queue(): array
     {
+        $authors = Storage::disk('local')->json(self::MEDIA.'/authors.json') ?? [];
         $items = [];
         foreach (file(resource_path('data/telegram-water.txt'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
             if (str_starts_with($line, '#')) {
@@ -78,8 +79,11 @@ final class TelegramWaterController
             $links = array_diff(array_keys($quotes), [$post]);
             $links[] = $post;
             $url = implode("\n", array_map(fn ($id) => 'https://t.me/LikyaYoluinfo/'.$id, $links));
-            $creditEn = "From the Telegram group “Ликийская тропа онлайн” (posted {$date})";
-            $creditRu = "Из чата «Ликийская тропа онлайн» в Telegram (публикация от {$date})";
+            // A linked reply may supply the observation while the main post only supplies a map.
+            $names = array_unique(array_filter(array_intersect_key($authors, $quotes)));
+            $byline = $names ? implode(', ', $names).' · ' : '';
+            $creditEn = $byline."From the Telegram group “Ликийская тропа онлайн” (posted {$date})";
+            $creditRu = $byline."Из чата «Ликийская тропа онлайн» в Telegram (публикация от {$date})";
             $key = $post.'-'.str_replace(['.', ','], ['_', '-'], $target);
             $items[$key] = compact('postLat', 'postLon', 'quotes', 'messages', 'post', 'date', 'target', 'area', 'state', 'en', 'ru', 'visitedAt', 'dateNote', 'tags', 'quality', 'type', 'region', 'url', 'creditEn', 'creditRu');
         }
