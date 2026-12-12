@@ -36,6 +36,9 @@ hr{border:none;border-top:1px solid #e4ebee;margin:16px 0}progress{accent-color:
 dialog{padding:12px;border:0;border-radius:12px;max-width:96vw}
 dialog::backdrop{background:#10232dcc}
 dialog img{max-height:76vh;max-width:88vw;display:block;margin-bottom:8px}
+.passage{white-space:pre-wrap;overflow-wrap:anywhere;color:#596575;line-height:1.55;margin:6px 0 16px}
+.passage mark{background:#ffeb94;color:#332800;box-decoration-break:clone}
+#ru{background:#f4f6f7}
 </style>
 <body>
 @php
@@ -90,6 +93,13 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <article>
 <section>
 <div class="row spread"><h2>Original post & photos</h2><small>{{ $item['date'] }}</small></div>
+<h3>Suggested for {{ $item['type'] ? $item['target'] : '#'.str_replace(',', ' or #', $item['target']) }}</h3>
+<p class="hint">Only the highlighted words go into the Russian quote. […] marks a gap.</p>
+@foreach($passages as $id => $chunks)
+<a href="https://t.me/LikyaYoluinfo/{{ $id }}" target="_blank" rel="noopener noreferrer">Telegram #{{ $id }} ↗</a>
+<div class="passage" lang="ru">@foreach($chunks as [$highlight, $text])@if($highlight)<mark>{{ $text }}</mark>@else{{ $text }}@endif@endforeach</div>
+@endforeach
+<hr>
 @foreach($item['messages'] as $message)
 @if(!$loop->first)<hr>@endif
 <a target="_blank" rel="noopener noreferrer" href="https://t.me/LikyaYoluinfo/{{ $message }}">{{ $loop->first?'Open in Telegram':'Related post' }} #{{ $message }} ↗</a>
@@ -166,10 +176,10 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 </div>
 <p class="hint">Suggested conditions come from the post. Review them before publishing.</p>
 <hr>
-<label for="en">English</label>
+<label for="en">English · meaning</label>
 <textarea id="en" name="en" required rows="3">{{ old('en',$item['en']) }}</textarea>
-<label for="ru">Русский</label>
-<textarea id="ru" lang="ru" name="ru" required rows="3">{{ old('ru',$item['ru']) }}</textarea>
+<label for="ru">Русский · дословно из Telegram</label>
+<textarea id="ru" lang="ru" name="ru" readonly rows="5">{{ $item['ru'] }}</textarea>
 <hr>
 <div class="row spread"><h2>Report photos</h2>
 @if($photos)<button type="button" id="toggle-photos">Deselect all</button>@endif
@@ -248,7 +258,7 @@ if(form){
  if(toggle)toggle.textContent=count===photos.length?'Deselect all':'Select all'
  document.querySelector('#saved-tags').textContent=tags.join(' · ')
  const {en,ru,url}=description.dataset
- description.textContent=[en,fields.en.value.trim(),'',ru,fields.ru.value.trim(),'',url].join('\n')
+ description.textContent=[en,fields.en.value.trim(),'',ru,fields.ru.value,'',url].join('\n')
  const create=form.elements.target.value==='new'
  form.querySelector('.primary').textContent=create?'Create source and add report as Andrew Kolpakov':'Add report as Andrew Kolpakov'
  if(form.elements.confirm_new)form.elements.confirm_new.required=create

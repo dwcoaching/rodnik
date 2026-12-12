@@ -56,7 +56,7 @@ final class TelegramWaterController
             if (str_starts_with($line, '#')) {
                 continue;
             }
-            [$posts, $date, $target, $area, $state, $en, $ru, $visit, $type, $conditions] = array_pad(explode('|', $line), 10, '');
+            [$posts, $date, $target, $area, $state, $en, $rawQuotes, $visit, $type, $conditions] = array_pad(explode('|', $line), 10, '');
             $tags = explode(',', $conditions);
             $quality = array_values(array_intersect($tags, ['good', 'uncertain', 'bad']))[0] ?? '';
             [$visitedAt, $dateNote] = match (true) {
@@ -71,11 +71,16 @@ final class TelegramWaterController
             $messages = explode('+', $posts);
             $post = $messages[0];
             $region = str_starts_with($area, 'Datça') ? 'Datça' : (str_starts_with($area, 'Caria') ? 'Carian Trail' : 'Lycian Way');
-            $url = 'https://t.me/LikyaYoluinfo/'.$post;
+            $quotes = json_decode($rawQuotes, true, flags: JSON_THROW_ON_ERROR);
+            $ru = implode("\n\n", array_map(fn ($parts) => implode("\n[…]\n", $parts), $quotes));
+            // Keep the primary post last for duplicate detection in published().
+            $links = array_diff(array_keys($quotes), [$post]);
+            $links[] = $post;
+            $url = implode("\n", array_map(fn ($id) => 'https://t.me/LikyaYoluinfo/'.$id, $links));
             $creditEn = "From the Telegram group “Ликийская тропа онлайн” (posted {$date})";
             $creditRu = "Из чата «Ликийская тропа онлайн» в Telegram (публикация от {$date})";
             $key = $post.'-'.str_replace(['.', ','], ['_', '-'], $target);
-            $items[$key] = compact('messages', 'post', 'date', 'target', 'area', 'state', 'en', 'ru', 'visitedAt', 'dateNote', 'tags', 'quality', 'type', 'region', 'url', 'creditEn', 'creditRu');
+            $items[$key] = compact('quotes', 'messages', 'post', 'date', 'target', 'area', 'state', 'en', 'ru', 'visitedAt', 'dateNote', 'tags', 'quality', 'type', 'region', 'url', 'creditEn', 'creditRu');
         }
         return $items;
     }
@@ -184,6 +189,25 @@ final class TelegramWaterController
         return [$items, $counts];
     }
 
+    private function passages(array $quotes): array
+    {
+        $originals = Storage::disk('local')->json(self::MEDIA.'/text.json') ?? [];
+        $passages = [];
+        foreach ($quotes as $id => $parts) {
+            $remaining = $originals[$id] ?? implode("\n[…]\n", $parts);
+            foreach ($parts as $part) {
+                [$before, $remaining] = explode($part, $remaining, 2);
+                $passages[$id][] = [false, mb_strlen($before) > 160
+                    ? mb_substr($before, 0, 70).' … '.mb_substr($before, -70)
+                    : $before];
+                $passages[$id][] = [true, $part];
+            }
+            $passages[$id][] = [false, mb_substr($remaining, 0, 90).(mb_strlen($remaining) > 90 ? '…' : '')];
+        }
+
+        return $passages;
+    }
+
     public function index(Request $request)
     {
         abort_unless($request->user()->id === self::ANDREW, 403);
@@ -196,6 +220,7 @@ final class TelegramWaterController
         [$done, $dismissed, $pending] = $this->reviewStatus($items);
         $key = $request->string('item')->toString() ?: array_key_first($pending ?: $items);
         $item = $items[$key] ?? abort(404);
+        $passages = $this->passages($item['quotes']);
         $next = $this->nextPending($pending, $key, $items);
         $sources = $this->sources($item);
         $sources->load(['visibleReports' => fn ($q) => $q->orderByDesc('visited_at')]);
@@ -209,7 +234,7 @@ final class TelegramWaterController
             }
         }
 
-        return response()->view('admin.telegram-water', compact('items', 'item', 'key', 'filters', 'counts', 'sources', 'done', 'dismissed', 'pending', 'next', 'photos'))->header('Cache-Control', 'private, no-store');
+        return response()->view('admin.telegram-water', compact('passages', 'items', 'item', 'key', 'filters', 'counts', 'sources', 'done', 'dismissed', 'pending', 'next', 'photos'))->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request, string $key, CreateReportAction $createReport, PostSpringsAction $createSpring, UploadReportPhotoAction $uploadPhoto)
@@ -265,7 +290,6 @@ final class TelegramWaterController
 
         $data = $request->validate([
             'en' => 'required|string|max:3000',
-            'ru' => 'required|string|max:3000',
             'visited_at' => 'nullable|date_format:Y-m-d|before_or_equal:'.$item['date'],
             'state' => 'nullable|in:running,dripping,dry,notfound',
             'quality' => 'nullable|in:good,uncertain,bad',
@@ -280,7 +304,7 @@ final class TelegramWaterController
         $data = str_replace("\r\n", "\n", $data);
         $comment = implode("\n", [
             $item['creditEn'], $data['en'], '',
-            $item['creditRu'], $data['ru'], '',
+            $item['creditRu'], $item['ru'], '',
             $item['url'],
         ]);
         // Serialize this account’s submissions, including double clicks across tabs.
