@@ -1,28 +1,28 @@
-# Post (+ related posts) | posted | Rodnik IDs or latitude,longitude | area | state | English | Russian | optional visit date (- if unknown) | new source type
-139028|2026-12-10|438383|Finike – Demre|running|Clear-looking water in the courtyard well. A small bucket and rope were available.|Во дворе колодец с прозрачной на вид водой. Есть ведёрко на верёвке.
-139027|2026-12-10|1369044|Kapaklı|running|Well behind a fence on the slope. The water looked clear. Bring a bucket and rope. Nearby taps were dry.|Колодец за забором на склоне. Вода на вид прозрачная. Нужны своё ведро и верёвка. Соседние краны сухие.
+# Post (+ related posts) | posted | Rodnik IDs or latitude,longitude | area | state | English | Russian | optional visit date (- if unknown) | new source type | suggested conditions
+139028|2026-12-10|438383|Finike – Demre|running|Clear-looking water in the courtyard well. A small bucket and rope were available. The hiker also mentioned a covered veranda for an overnight stop.|Во дворе колодец с прозрачной на вид водой. Есть ведёрко на верёвке. По словам туриста, на крытой веранде можно переночевать.
+139027|2026-12-10|1369044|Kapaklı|running|Well behind a fence on the slope. The water looked clear. Bring a bucket and rope. Nearby taps were dry.|Колодец за забором на склоне. Вода на вид прозрачная. Нужны своё ведро и верёвка. Соседние краны сухие.|||access_limited
 137012|2026-11-14|438321,1369488|Gelidonya – Adrasan|running|First spring reported after the lighthouse towards Adrasan.|Первый отмеченный родник после маяка в сторону Адрасана.
-137011|2026-11-14|438580|Karaöz – Gelidonya|running|The last tap before the lighthouse had water a couple of days before the post.|В последнем кране перед маяком за пару дней до сообщения была вода.|-
+137011|2026-11-14|438580|Karaöz – Gelidonya|running|The last tap before the lighthouse had water a couple of days before the post.|В последнем кране перед маяком за пару дней до сообщения была вода.|~2026-11-12
 136996+136994|2026-11-14|36.41966,30.48201|Çıralı|running|Water available from a hose by the juice stand. The photo location is approximate (±21 m).|У ларька с соками есть вода из шланга. Координаты с фото приблизительные (±21 м).||Water tap
 136806|2026-11-12|2|Adrasan – Çıralı|dry|The tap had no pressure. Water was for sale at Aşık Camping Café.|В кране не было напора. Воду продавали в Aşık Camping Café.
 136531|2026-11-11|437800|Ölüdeniz|dripping|Very weak trickle.|Вода едва сочилась.
 136491|2026-11-11|1255463|Kozağaç|running|Another good spring higher up in the village.|Выше в селе есть ещё один хороший источник.
 135802|2026-11-08|438843,438838|Elmayani|running|Water available from a hose in Elmayani.|В Эльмаяны была вода из шланга.
 135787|2026-11-08|438601|Hisarçandır – Elmayani|running|Water available from a hose on the dirt road.|На грунтовой дороге была вода из шланга.
-135715|2026-11-08|36.44800,30.50239|Tekirova – Çıralı|running|The stream was flowing well, with a lot of algae.|В ручье был хороший поток, но много водорослей.||Water source
-135098+130354|2026-11-05|437746,918386,437828|Patara – Kalkan|running|The water tasted chalky.|У воды известковый привкус.
+135715|2026-11-08|36.44800,30.50239|Tekirova – Çıralı|running|The stream was flowing well, with a lot of algae.|В ручье был хороший поток, но много водорослей.||Water source|uncertain
+135098+130354|2026-11-05|437746,918386,437828|Patara – Kalkan|running|The water tasted chalky.|У воды известковый привкус.|||uncertain
 134769|2026-11-04|438753|Adrasan – Çıralı|running|Water available near the pass.|Около перевала была вода.
-134626|2026-11-04|437755|Bel – Gavurağılı|running|A hiker reported good water at this spring on the way back from the sea.|По дороге от моря туристы отметили родник с хорошей водой.
+134626|2026-11-04|437755|Bel – Gavurağılı|running|A hiker reported good water at this spring on the way back from the sea.|По дороге от моря туристы отметили родник с хорошей водой.|||good
 134585|2026-11-03|437957|Kalkan|running|Three or four wells here. A bucket brought up water without a noticeable smell from one of them.|Здесь три или четыре колодца. Из одного подняли ведро воды, заметного запаха не было.
 134055|2026-11-02|438580|Karaöz – Gelidonya|running|Water available on the way to the lighthouse.|По дороге к маяку была вода.
 133185|2026-10-30|1369488,438321|Adrasan – Karaöz|running|Strong water pressure at the farm.|На ферме был сильный напор воды.
-131059+131058+131062|2026-10-23|437933|Patara – Kalkan|running|The well was working. One hiker noticed a slightly metallic taste.|Колодец работал. Один из туристов отметил лёгкий металлический привкус.
-129197|2026-10-16|852562,852560|Gelidonya beach|dripping|Water seeped slowly from the rock on the beach. A container or funnel would help collect it overnight.|На пляже вода медленно сочилась из скалы. Для сбора за ночь понадобится ёмкость или воронка.
+131059+131058+131062|2026-10-23|437933|Patara – Kalkan|running|The well was working. One hiker noticed a slightly metallic taste.|Колодец работал. Один из туристов отметил лёгкий металлический привкус.|||uncertain
+129197|2026-10-16|852562,852560|Gelidonya beach|dripping|Water seeped slowly from the rock on the beach. A container or funnel would help collect it overnight.|На пляже вода медленно сочилась из скалы. Для сбора за ночь понадобится ёмкость или воронка.|||access_limited
 129091+129092|2026-10-16|438580|Korsan Koyu – Gelidonya|running|The tap beyond Pirate Bay towards the lighthouse had water.|После Пиратской бухты в сторону маяка в кране была вода.
 124298|2026-09-25|1374282|Göynük|running|Water available.|Вода была.
 122280|2026-09-09|438579|Beycik Bükü|dripping|A small trickle appeared after unscrewing the small hose at the back.|Если открутить маленький шланг сзади, течёт тонкая струйка.
 122279|2026-09-09|1442575|Tekirova – Çıralı|running|Water available.|Вода была.
-116502|2026-05-30|852560,852562|Gelidonya beach|dripping|Water dripped from the rock. The descent to the beach was difficult.|Вода капала из скалы. Спуск на пляж непростой.
+116502|2026-05-30|852560,852562|Gelidonya beach|dripping|Water dripped from the rock. The descent to the beach was difficult.|Вода капала из скалы. Спуск на пляж непростой.|||access_limited
 116502|2026-05-30|438321,1369488|Adrasan|running|Large, equipped spring before the descent to Adrasan.|Перед спуском в Адрасан большой обустроенный родник.
 115108|2026-05-13|438739|Hisarçandır|running|Water available near Hisarçandır.|Рядом с Хисарчандыр была вода.
 112856+112897|2026-04-29|438740|Maden beach|dry|A hiker at the marked spot found no water.|Турист на месте не нашёл воды.
@@ -34,7 +34,7 @@
 108583|2026-04-12|910332|Korsan Koyu|running|Water available near Pirate Bay.|Рядом с Пиратской бухтой была вода.|2026-04-11
 108583|2026-04-12|438625|Korsan Koyu|running|Water available at Pirate Bay.|В Пиратской бухте была вода.|2026-04-11
 108583|2026-04-12|36.245983,30.405824|Gelidonya café|running|The juice café offered free tap water and sold bottled water.|В кафе с соками можно было бесплатно набрать воду из крана или купить воду в бутылках.|2026-04-11|Water tap
-108583|2026-04-12|438580|Karaöz – Gelidonya|running|The tap was damaged but water could still be turned on below.|Кран был повреждён, но снизу можно было открыть воду.|2026-04-11
+108583|2026-04-12|438580|Karaöz – Gelidonya|running|The tap was damaged but water could still be turned on below.|Кран был повреждён, но снизу можно было открыть воду.|2026-04-11||broken
 108583|2026-04-12|438321,1369488|Adrasan|running|Water available at the campsite near the village.|У кемпинга на подходе к посёлку была вода.|2026-04-11
 107947|2026-04-09|1255463|Ölüdeniz – Butterfly Valley|running|Strong flow at the upper of two nearby springs.|У верхнего из двух соседних источников был сильный поток.
 107947|2026-04-09|437817|Ölüdeniz – Butterfly Valley|running|Strong flow at the second spring.|У второго источника был сильный поток.
@@ -49,10 +49,10 @@
 90604|2025-12-27|438151|Yediburunlar|running|Two taps and a cup by the road before the mosque. One tap worked.|Справа у дороги перед мечетью два крана и кружка. Из одного крана шла вода.
 90599|2025-12-27|1259452|Kabak|dry|No water at this point.|В этой точке воды не было.
 88295|2025-12-10|852560,852562|Gelidonya beach|dripping|A hiker cleared the blocked tubes at the rock seep and added a cover against sand.|Турист прочистил забившиеся трубки у скалы и установил защиту от песка.
-86051|2025-11-19|438145|Kaş – Demre|running|A hiker noticed a strong chemical smell in the water.|Турист отметил сильный химический запах воды.
+86051|2025-11-19|438145|Kaş – Demre|running|A hiker noticed a strong chemical smell in the water.|Турист отметил сильный химический запах воды.|||bad
 82272|2025-11-04|910306|Sidyma|running|Water available in Sidyma.|В Сидиме была вода.
 81655|2025-11-02|437805|Kozağaç|running|Water available in Kozağaç.|В Козагаче была вода.
-80947|2025-10-31|36.43798,30.48133|Boncuklu Koyu|dripping|A hiker followed the dry riverbed upstream and found a little moving water. The hiker questioned its quality.|Выше по сухому руслу турист нашёл немного проточной воды. Качество вызвало сомнения.||Water source
+80947|2025-10-31|36.43798,30.48133|Boncuklu Koyu|dripping|A hiker followed the dry riverbed upstream and found a little moving water. The hiker questioned its quality.|Выше по сухому руслу турист нашёл немного проточной воды. Качество вызвало сомнения.||Water source|uncertain
 80693|2025-10-30|438440|Çıralı – Tekirova|running|Hikers collected water at the small black sand beach.|Туристы набрали воду на маленьком пляже с чёрным песком.
 79858|2025-10-28|952646|Beycik|running|Water reported before the descent into Beycik.|Перед спуском в Бейджик была вода.
 77425|2025-10-19|438726|Beycik Bükü|running|Water reported at this location.|Здесь отметили воду.
@@ -71,21 +71,21 @@
 25171|2024-11-07|437788|Gökçeören – Çukurbağ|running|First water after a reported 16 km dry stretch.|Первая вода после сухого участка длиной около 16 км.
 24808|2024-11-06|852388|Patara|running|Water near the ford on the ruins side.|Вода у брода со стороны руин Патары.
 24453|2024-11-04|437747|Delikkemer – Patara|dripping|The spring on the upper trail had a weak flow. A nearby well was empty.|Родник на верхней тропе тёк слабо. Соседний колодец был пуст.
-23773|2024-11-02|437834|Western Lycia||A hiker saw a dead kitten in the cistern.|В цистерне турист заметил мёртвого котёнка.
-22128+22129|2024-10-25|36.30356,30.01155|Demre – Finike|running|23–24 October 2024. About 20–30 cm of water at the bottom of the well. No bucket.|23–24 октября 2024 года. На дне колодца около 20–30 см воды. Ведра нет.|-|Water well
-22128+22129|2024-10-25|438389|Demre – Finike|running|23–24 October 2024. About 20–30 cm of water at the bottom of the well. No bucket.|23–24 октября 2024 года. На дне колодца около 20–30 см воды. Ведра нет.|-
-22128|2024-10-25|438376|Demre – Finike|running|23–24 October 2024. Water in the well, no bucket.|23–24 октября 2024 года. В колодце была вода, ведра нет.|-
-22128+22129|2024-10-25|438379|Demre – Finike|running|23–24 October 2024. About 20–30 cm of water at the bottom of the well. No bucket.|23–24 октября 2024 года. На дне колодца около 20–30 см воды. Ведра нет.|-
-22128|2024-10-25|1369959|Demre – Finike|running|23–24 October 2024. Plenty of clear-looking water in the well. Bucket available.|23–24 октября 2024 года. В колодце много прозрачной на вид воды. Ведро есть.|-
-22128|2024-10-25|438458|Demre – Finike|running|23–24 October 2024. Water in the well, no bucket.|23–24 октября 2024 года. В колодце была вода, ведра нет.|-
-22128|2024-10-25|36.29534,30.08952|Demre – Finike|running|23–24 October 2024. Water in the well, no bucket.|23–24 октября 2024 года. В колодце была вода, ведра нет.|-|Water well
+23773|2024-11-02|437834|Western Lycia||A hiker saw a dead kitten in the cistern.|В цистерне турист заметил мёртвого котёнка.|||bad
+22128+22129|2024-10-25|36.30356,30.01155|Demre – Finike|running|23–24 October 2024. About 20–30 cm of water at the bottom of the well. No bucket.|23–24 октября 2024 года. На дне колодца около 20–30 см воды. Ведра нет.|2024-10-23/2024-10-24|Water well|access_limited
+22128+22129|2024-10-25|438389|Demre – Finike|running|23–24 October 2024. About 20–30 cm of water at the bottom of the well. No bucket.|23–24 октября 2024 года. На дне колодца около 20–30 см воды. Ведра нет.|2024-10-23/2024-10-24||access_limited
+22128|2024-10-25|438376|Demre – Finike|running|23–24 October 2024. Water in the well, no bucket.|23–24 октября 2024 года. В колодце была вода, ведра нет.|2024-10-23/2024-10-24||access_limited
+22128+22129|2024-10-25|438379|Demre – Finike|running|23–24 October 2024. About 20–30 cm of water at the bottom of the well. No bucket.|23–24 октября 2024 года. На дне колодца около 20–30 см воды. Ведра нет.|2024-10-23/2024-10-24||access_limited
+22128|2024-10-25|1369959|Demre – Finike|running|23–24 October 2024. Plenty of clear-looking water in the well. Bucket available.|23–24 октября 2024 года. В колодце много прозрачной на вид воды. Ведро есть.|2024-10-23/2024-10-24
+22128|2024-10-25|438458|Demre – Finike|running|23–24 October 2024. Water in the well, no bucket.|23–24 октября 2024 года. В колодце была вода, ведра нет.|2024-10-23/2024-10-24||access_limited
+22128|2024-10-25|36.29534,30.08952|Demre – Finike|running|23–24 October 2024. Water in the well, no bucket.|23–24 октября 2024 года. В колодце была вода, ведра нет.|2024-10-23/2024-10-24|Water well|access_limited
 21124|2024-10-15|852537|Sarısu – Göynük|running|Hikers refilled here on the way to Göynük.|Здесь туристы набрали воду по пути в Гёйнюк.
 21124|2024-10-15|982749|Sarısu – Göynük|running|Hikers refilled here on the way to Göynük.|Здесь туристы набрали воду по пути в Гёйнюк.
 21124|2024-10-15|438751|Sarısu – Göynük|running|Hikers refilled here on the way to Göynük.|Здесь туристы набрали воду по пути в Гёйнюк.
 21124|2024-10-15|438318|Sarısu – Göynük|running|Hikers refilled here on the way to Göynük.|Здесь туристы набрали воду по пути в Гёйнюк.
 19357|2024-10-02|437757|Bel – Gavurağılı|running|A hiker found usable water in the cistern.|По словам туриста, в цистерне была вода, пригодная для использования.
-18769|2024-09-27|437832|Ölüdeniz|running|Water in the cistern looked clear. Bucket available.|Вода в цистерне на вид прозрачная. Ведро есть.
-138327+138298|2026-11-29|1465610|Datça · Ferry|running|Clean-looking running water at the tap.|Из крана шла чистая на вид вода.
+18769|2024-09-27|437832|Ölüdeniz|running|Water in the cistern looked clear. Bucket available.|Вода в цистерне на вид прозрачная. Ведро есть.|||good
+138327+138298|2026-11-29|1465610|Datça · Ferry|running|Clean-looking running water at the tap.|Из крана шла чистая на вид вода.|||good
 138328+138298|2026-11-29|1419742,140231|Datça · Ferry|dry|No water. The tap appeared to have been out of use for some time.|Воды не было. Судя по виду, кран давно не работает.
 138329|2026-11-29|926640|Datça · Cumalı|running|This tap and a second one farther south were working.|Этот кран и второй южнее работали.
 138331|2026-11-29|140008|Datça|dry|No water.|Воды не было.
@@ -95,10 +95,10 @@
 138334+138337|2026-11-29|1465662|Datça · Picnic area|dry|Both taps by the picnic area were dry.|В обоих кранах у места для пикника воды не было.
 138339|2026-11-29|137861|Datça|dry|No water. The source appeared to have been out of use for a long time.|Воды не было. Судя по виду, источник давно не работает.
 138340|2026-11-29|137862|Datça||A collection well. Water level was not reported.|Колодец-водосборник. Об уровне воды не сообщалось.
-138341|2026-11-29|139846|Datça · Eski Datça|running|Good pressure at the tap in the old town.|Хороший напор в кране в старой Датче.
-138298|2026-11-29|140034|Datça · Orchard|dry|No water in the abandoned orchard. The pump was broken and filled with concrete.|В заброшенном саду воды нет. Помпа сломана и залита бетоном.
-138298|2026-11-29|1465631|Datça · Zeytinlik|running|Cold water from a hose feeding a barrel at the olive workshop. Ask before using it and put the hose back.|У мастерской в оливковом саду холодная вода из шланга, опущенного в бочку. Спросите разрешения и верните шланг на место.
-138298|2026-11-29|1465632,140214|Datça · Zeytinlik|running|The workers’ accommodation had water, but hikers were directed to the olive workshop instead.|В общежитии работников была вода, но туристов направили набирать её у мастерской в саду.
+138341|2026-11-29|139846|Datça · Eski Datça|running|The hiker reported good water and strong pressure at the tap in the old town.|По словам туриста, в кране в старой Датче хорошая вода и сильный напор.|||good
+138298|2026-11-29|140034|Datça · Orchard|dry|No water in the abandoned orchard. The pump was broken and filled with concrete.|В заброшенном саду воды нет. Помпа сломана и залита бетоном.|||broken
+138298|2026-11-29|1465631|Datça · Zeytinlik|running|Cold water from a hose feeding a barrel at the olive workshop. Ask before using it and put the hose back.|У мастерской в оливковом саду холодная вода из шланга, опущенного в бочку. Спросите разрешения и верните шланг на место.|||access_limited
+138298|2026-11-29|1465632,140214|Datça · Zeytinlik|running|The workers’ accommodation had water, but hikers were directed to the olive workshop instead.|В общежитии работников была вода, но туристов направили набирать её у мастерской в саду.|||access_limited
 138298|2026-11-29|139843|Datça · Cumalı|running|Drinking water taps reported here.|Здесь отметили краны с питьевой водой.
 138298|2026-11-29|1465362|Datça · Mosque|running|Working tap by the mosque.|У мечети работал кран.
 138298|2026-11-29|1465638|Datça · Palamutbükü|running|Tap with water and a toilet.|Кран с водой и туалет.
@@ -107,15 +107,15 @@
 137050|2026-11-14|36.682218,27.554521|Datça · Beach|running|Water from a tap on the beach.|На пляже была вода из крана.||Water tap
 137050|2026-11-14|139425|Datça · Belen|running|Water at the cemetery in Belen.|На кладбище в Белене была вода.
 137050|2026-11-14|138209,1419740|Datça · Knidos|dripping|Hikers managed to collect half a bottle from the roadside tap near Knidos.|У Книдоса в кране у дороги удалось набрать полбутылки.
-127331|2026-10-11|1419740,138209|Datça · Knidos|running|Roadside well with clear-looking water. A small table nearby.|Колодец у дороги с чистой на вид водой. Рядом столик.
+127331|2026-10-11|1419740,138209|Datça · Knidos|running|Roadside well with clear-looking water. A small table nearby.|Колодец у дороги с чистой на вид водой. Рядом столик.|||good
 123005|2026-09-16|139427,1419761|Datça · Kalamış|running|Plenty of water beside an abandoned house.|Рядом с заброшенным домом много воды.
 122884|2026-09-15|1095990|Datça · Knidos|dry|The area had been dug up. No water.|Всё перекопано. Воды не было.
-94691|2026-01-29|140231,1419742|Datça · Ferry|running|On a January trip a hiker reported a tap at a residential building near the ferry.|В январском походе туристка отметила кран у жилого дома рядом с паромом.|-
-94696+94691|2026-01-29|140034|Datça · Orchard|dry|During the January trip the pump produced no water even when operated as instructed.|Во время январского похода воды не было, хотя туристка качала по инструкции.|-
-94699+94691|2026-01-29|36.751141,27.47323|Datça · Zeytinlik|running|Water available near the second overnight stop in January.|В январе рядом со второй стоянкой была вода.|-|Water source
-94707+94691|2026-01-29|139847|Datça · Murdala Koyu|dry|The playground tap ran briefly and then stopped during the January visit.|В январе из крана на детской площадке сначала текла вода, а потом закончилась.|-
-94711+94691|2026-01-29|140805,1419765|Datça · Knidos||Covered well with a rope. A nearby cistern held a little non-drinking water at the bottom in January.|Закрытый колодец с верёвкой. В январе в соседней цистерне на дне было немного технической воды.|-
-94737+94691|2026-01-29|36.670586,27.422342|Datça · Bağlarözü|running|A hiker collected water at a campsite in January. Access depends on the operator.|В январе туристка набрала воду в кемпинге. Доступ зависит от владельца.|-|Water source
-94745+94691|2026-01-29|1419761,139427|Datça · Kalamış|running|Water at the beach campsite in January.|В январе на стоянке у пляжа была вода.|-
-94745+94691|2026-01-29|139425|Datça · Belen|running|Water available at the village standpipe in January.|В январе в деревне работала колонка.|-
+94691|2026-01-29|140231,1419742|Datça · Ferry|running|15–21 January 2025. On a January trip a hiker reported a tap at a residential building near the ferry.|15–21 января 2025 года. В январском походе туристка отметила кран у жилого дома рядом с паромом.|2025-01-15/2025-01-21||access_limited
+94696+94691|2026-01-29|140034|Datça · Orchard|dry|15–21 January 2025. During the January trip the pump produced no water even when operated as instructed.|15–21 января 2025 года. Во время январского похода воды не было, хотя туристка качала по инструкции.|2025-01-15/2025-01-21
+94699+94691|2026-01-29|36.751141,27.47323|Datça · Zeytinlik|running|15–21 January 2025. Water available near the second overnight stop in January.|15–21 января 2025 года. В январе рядом со второй стоянкой была вода.|2025-01-15/2025-01-21|Water source
+94707+94691|2026-01-29|139847|Datça · Murdala Koyu|dry|15–21 January 2025. The playground tap ran briefly and then stopped during the January visit.|15–21 января 2025 года. В январе из крана на детской площадке сначала текла вода, а потом закончилась.|2025-01-15/2025-01-21
+94711+94691|2026-01-29|140805,1419765|Datça · Knidos||15–21 January 2025. Covered well with a rope. A nearby cistern held a little non-drinking water at the bottom in January.|15–21 января 2025 года. Закрытый колодец с верёвкой. В январе в соседней цистерне на дне было немного технической воды.|2025-01-15/2025-01-21
+94737+94691|2026-01-29|36.670586,27.422342|Datça · Bağlarözü|running|15–21 January 2025. A hiker collected water at a campsite in January. Access depends on the operator.|15–21 января 2025 года. В январе туристка набрала воду в кемпинге. Доступ зависит от владельца.|2025-01-15/2025-01-21|Water source|access_limited
+94745+94691|2026-01-29|1419761,139427|Datça · Kalamış|running|15–21 January 2025. Water at the beach campsite in January.|15–21 января 2025 года. В январе на стоянке у пляжа была вода.|2025-01-15/2025-01-21
+94745+94691|2026-01-29|139425|Datça · Belen|running|15–21 January 2025. Water available at the village standpipe in January.|15–21 января 2025 года. В январе в деревне работала колонка.|2025-01-15/2025-01-21
 8821|2024-04-11|1095992,140805|Datça · Knidos||A cover and bucket were mentioned for the well near the beach.|Для колодца рядом с пляжем упоминались крышка и ведро.|-

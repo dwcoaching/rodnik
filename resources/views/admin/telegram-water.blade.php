@@ -23,6 +23,9 @@ iframe{display:block;width:100%;height:520px;border:0;margin-top:12px}
 .tag{color:#007467;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:1px}
 hr{border:none;border-top:1px solid #e4ebee;margin:16px 0}progress{accent-color:#2acfb7;width:110px}
 @media(max-width:850px){article{display:block}section{margin-bottom:14px}main,header>div{padding:14px}nav select{flex-basis:100%}iframe{height:430px}.fields{grid-template-columns:1fr 1fr}section{padding:14px}}
+#description{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+.preview{border-left:3px solid #00796e;background:#f2f8f7;padding:15px;border-radius:4px}
+#saved-tags{font-weight:600;color:#07695e;margin-top:5px;font-size:14px}
 </style>
 <body>
 @php
@@ -38,7 +41,7 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <select aria-label="Region" id="region"><option value="">All routes</option><option>Lycian Way</option><option>Datça</option><option>Carian Trail</option></select>
 <select id="index" aria-label="Choose observation">
 @foreach($items as $id=>$row)
-<option data-region="{{ $row['region'] }}" value="{{ $id }}" @selected($key===$id)>{{ isset($done[$id])?'✓ ':'' }}{{ $loop->iteration }} · {{ $row['area'] }} · {{ $row['date'] }} · {{ $row['type'] ?: '#'.explode(',',$row['target'])[0] }}</option>
+<option data-region="{{ $row['region'] }}" value="{{ $id }}" @selected($key===$id)>{{ isset($done[$id])?'✓ ':'' }}{{ $loop->iteration }} · {{ $row['area'] }} · {{ $row['visitedAt'] }} · {{ $row['type'] ?: '#'.explode(',',$row['target'])[0] }}</option>
 @endforeach
 </select>
 <a class="btn" href="?item={{ $keys[($pos+count($keys)-1)%count($keys)] }}" id="prev">← Previous</a>
@@ -97,20 +100,29 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <hr>
 <h2>Report draft</h2>
 <div class="fields">
-<label>Visit date<input type="date" name="visited_at" max="{{ $item['date'] }}" value="{{ old('visited_at',$item['visit']==='-'?'':($item['visit']?:$item['date'])) }}"></label>
-<label>Water<select name="state">@foreach([''=>'Unknown','running'=>'Has water','dripping'=>'Trickle','dry'=>'Dry'] as $v=>$label)<option value="{{ $v }}" @selected(old('state',$item['state'])===$v)>{{ $label }}</option>@endforeach</select></label>
-<label>Quality<select name="quality">@foreach([''=>'Unrated','uncertain'=>'Uncertain','bad'=>'Bad','good'=>'Good'] as $v=>$label)<option value="{{ $v }}" @selected(old('quality')===$v)>{{ $label }}</option>@endforeach</select></label>
+<label>Visit date<input type="date" name="visited_at" max="{{ $item['date'] }}" value="{{ old('visited_at',$item['visitedAt']) }}"></label>
+<label>Water<select name="state">@foreach([''=>'Unknown','running'=>'Has water','dripping'=>'Trickle','dry'=>'Dry','notfound'=>'Not found'] as $v=>$label)<option value="{{ $v }}" @selected(old('state',$item['state'])===$v)>{{ $label }}</option>@endforeach</select></label>
+<label>Quality<select name="quality">@foreach([''=>'Unrated','uncertain'=>'Uncertain','bad'=>'Bad','good'=>'Good'] as $v=>$label)<option value="{{ $v }}" @selected(old('quality',$item['quality'])===$v)>{{ $label }}</option>@endforeach</select></label>
 </div>
-<p class="hint">{{ $item['visit']==='-'?'Exact day unknown. Leave blank unless verified.':($item['visit']?'Visit date from the post.':'Suggested date is the post date. Clear or correct it if the visit was earlier.') }}</p>
-<div class="row"><label><input type="checkbox" name="access_limited" value="1" @checked(old('access_limited'))> Limited access</label><label><input type="checkbox" name="broken" value="1" @checked(old('broken'))> Broken</label></div>
+<p class="hint">{{ $item['dateNote'] }} Telegram post · {{ $item['date'] }}</p>
+<div class="row">
+@foreach(['access_limited'=>'Limited access','broken'=>'Broken','littered'=>'Littered'] as $name=>$label)
+<label><input type="checkbox" name="{{ $name }}" value="1" @checked(old($name, !session()->hasOldInput() && in_array($name,$item['tags'],true)))> {{ $label }}</label>
+@endforeach
+</div>
+<p class="hint">Suggested conditions come from the post. Review them before publishing.</p>
 <hr>
-<label>English</label>
-<div class="hint">From the Telegram group “Ликийская тропа онлайн” ({{ $item['date'] }})</div>
-<textarea aria-label="English" name="en" required rows="3">{{ old('en',$item['en']) }}</textarea>
-<label>Русский</label>
-<div class="hint">Из чата «Ликийская тропа онлайн» в Telegram ({{ $item['date'] }})</div>
-<textarea aria-label="Русский" lang="ru" name="ru" required rows="3">{{ old('ru',$item['ru']) }}</textarea>
-<small>{{ $item['url'] }}</small>
+<label for="en">English</label>
+<textarea id="en" name="en" required rows="3">{{ old('en',$item['en']) }}</textarea>
+<label for="ru">Русский</label>
+<textarea id="ru" lang="ru" name="ru" required rows="3">{{ old('ru',$item['ru']) }}</textarea>
+<div class="preview">
+<h2>Public report preview</h2>
+<div id="saved-tags"></div>
+<hr>
+<div class="tag">Full description</div>
+<div id="description" data-en="{{ $item['creditEn'] }}" data-ru="{{ $item['creditRu'] }}" data-url="{{ $item['url'] }}"></div>
+</div>
 <hr>
 <p class="hint">Publishes publicly as Andrew Kolpakov with the group credit and post link above. Standard Rodnik notifications apply.</p>
 <button type="submit" class="primary" @disabled(!$canCreate && !$sources->count())>Add report as Andrew Kolpakov</button>
@@ -138,12 +150,24 @@ picker.onchange=()=>location.search='?item='+picker.value
 filterRegion()
 const form=document.querySelector('#publish')
 if(form){
+ const fields=form.elements
+ const description=document.querySelector('#description')
  function update(){
+ const missing=fields.state.value==='notfound'
+ fields.quality.disabled=missing || fields.state.value==='dry'
+ const flags=[...form.querySelectorAll('.row input[type=checkbox]')]
+ flags.forEach(box=>box.disabled=missing)
+ const tags=[fields.visited_at.value || 'Undated',fields.state.selectedOptions[0].text]
+ if(!fields.quality.disabled && fields.quality.value) tags.push(fields.quality.selectedOptions[0].text+' quality')
+ flags.filter(box=>box.checked && !box.disabled).forEach(box=>tags.push(box.labels[0].textContent.trim()))
+ document.querySelector('#saved-tags').textContent=tags.join(' · ')
+ const {en,ru,url}=description.dataset
+ description.textContent=[en,fields.en.value.trim(),'',ru,fields.ru.value.trim(),'',url].join('\n')
  const create=form.elements.target.value==='new'
  form.querySelector('button').textContent=create?'Create source and add report as Andrew Kolpakov':'Add report as Andrew Kolpakov'
  if(form.elements.confirm_new)form.elements.confirm_new.required=create
  }
- form.onchange=update;update()
+ form.oninput=update;form.onchange=update;update()
  form.onsubmit=()=>{form.querySelector('button').disabled=true}
 }
 </script>

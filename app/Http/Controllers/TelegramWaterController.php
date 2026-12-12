@@ -25,13 +25,26 @@ final class TelegramWaterController
             if (str_starts_with($line, '#')) {
                 continue;
             }
-            [$posts, $date, $target, $area, $state, $en, $ru, $visit, $type] = array_pad(explode('|', $line), 9, '');
+            [$posts, $date, $target, $area, $state, $en, $ru, $visit, $type, $conditions] = array_pad(explode('|', $line), 10, '');
+            $tags = explode(',', $conditions);
+            $quality = array_values(array_intersect($tags, ['good', 'uncertain', 'bad']))[0] ?? '';
+            [$visitedAt, $dateNote] = match (true) {
+                str_contains($visit, '/') => [
+                    explode('/', $visit)[1],
+                    'Trip dates '.str_replace('/', ' to ', $visit).'. The last day is an estimate. Clear it if you prefer no date.',
+                ],
+                str_starts_with($visit, '~') => [substr($visit, 1), 'Approximate visit date based on the wording of the post.'],
+                $visit === '-' || $visit === '' => [$date, 'Using the original Telegram date because the visit day was not specified.'],
+                default => [$visit, 'Visit day from the original message.'],
+            };
             $messages = explode('+', $posts);
             $post = $messages[0];
             $region = str_starts_with($area, 'Datça') ? 'Datça' : (str_starts_with($area, 'Caria') ? 'Carian Trail' : 'Lycian Way');
             $url = 'https://t.me/LikyaYoluinfo/'.$post;
+            $creditEn = "From the Telegram group “Ликийская тропа онлайн” (posted {$date})";
+            $creditRu = "Из чата «Ликийская тропа онлайн» в Telegram (публикация от {$date})";
             $key = $post.'-'.str_replace(['.', ','], ['_', '-'], $target);
-            $items[$key] = compact('messages', 'post', 'date', 'target', 'area', 'state', 'en', 'ru', 'visit', 'type', 'region', 'url');
+            $items[$key] = compact('messages', 'post', 'date', 'target', 'area', 'state', 'en', 'ru', 'visitedAt', 'dateNote', 'tags', 'quality', 'type', 'region', 'url', 'creditEn', 'creditRu');
         }
         return $items;
     }
@@ -92,15 +105,22 @@ final class TelegramWaterController
             'en' => 'required|string|max:3000',
             'ru' => 'required|string|max:3000',
             'visited_at' => 'nullable|date_format:Y-m-d|before_or_equal:'.$item['date'],
-            'state' => 'nullable|in:running,dripping,dry',
+            'state' => 'nullable|in:running,dripping,dry,notfound',
             'quality' => 'nullable|in:good,uncertain,bad',
             'access_limited' => 'sometimes|boolean',
+            'littered' => 'sometimes|boolean',
             'broken' => 'sometimes|boolean',
             'target' => 'required|string',
             'confirm_new' => 'required_if:target,new|accepted_if:target,new',
             'type' => ['required_if:target,new', Rule::in(Spring::TYPES)],
         ]);
-        $comment = "From the Telegram group “Ликийская тропа онлайн” ({$item['date']})\n{$data['en']}\n\nИз чата «Ликийская тропа онлайн» в Telegram ({$item['date']})\n{$data['ru']}\n\n{$item['url']}";
+        // Browsers submit textarea line breaks as CRLF, while the preview uses LF.
+        $data = str_replace("\r\n", "\n", $data);
+        $comment = implode("\n", [
+            $item['creditEn'], $data['en'], '',
+            $item['creditRu'], $data['ru'], '',
+            $item['url'],
+        ]);
         // Serialize this account’s submissions, including double clicks across tabs.
         DB::transaction(function () use ($user, $item, $data, $comment, $createReport, $createSpring) {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
