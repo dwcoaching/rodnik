@@ -60,7 +60,7 @@ final class TelegramWaterController
             [$posts, $date, $target, $area, $state, $en, $rawQuotes, $visit, $type, $conditions, $location] = array_pad(explode('|', $line), 11, '');
             [$postLat, $postLon] = explode(',', $location);
             $tags = explode(',', $conditions);
-            $quality = array_values(array_intersect($tags, ['good', 'uncertain', 'bad']))[0] ?? '';
+            $quality = array_values(array_intersect($tags, ['good', 'bad']))[0] ?? '';
             [$visitedAt, $dateNote] = match (true) {
                 str_contains($visit, '/') => [
                     explode('/', $visit)[1],
@@ -303,8 +303,8 @@ final class TelegramWaterController
         $data = $request->validate([
             'en' => 'required|string|max:3000',
             'visited_at' => 'nullable|date_format:Y-m-d|before_or_equal:'.$item['date'],
-            'state' => 'nullable|in:running,dripping,dry,notfound',
-            'quality' => 'nullable|in:good,uncertain,bad',
+            'state' => 'required|in:running,dry',
+            'quality' => 'nullable|in:good,bad',
             'access_limited' => 'sometimes|boolean',
             'littered' => 'sometimes|boolean',
             'broken' => 'sometimes|boolean',

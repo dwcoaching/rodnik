@@ -164,8 +164,8 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <h2>Report draft</h2>
 <div class="fields">
 <label>Visit date<input type="date" name="visited_at" max="{{ $item['date'] }}" value="{{ old('visited_at',$item['visitedAt']) }}"></label>
-<label>Water<select name="state">@foreach([''=>'Unknown','running'=>'Has water','dripping'=>'Trickle','dry'=>'Dry','notfound'=>'Not found'] as $v=>$label)<option value="{{ $v }}" @selected(old('state',$item['state'])===$v)>{{ $label }}</option>@endforeach</select></label>
-<label>Quality<select name="quality">@foreach([''=>'Unrated','uncertain'=>'Uncertain','bad'=>'Bad','good'=>'Good'] as $v=>$label)<option value="{{ $v }}" @selected(old('quality',$item['quality'])===$v)>{{ $label }}</option>@endforeach</select></label>
+<label>Water<select name="state" required><option value="" disabled @selected(!in_array(old('state',$item['state']), ['running','dry'], true))>Choose…</option>@foreach(['running'=>'Has water','dry'=>'No water'] as $v=>$label)<option value="{{ $v }}" @selected(old('state',$item['state'])===$v)>{{ $label }}</option>@endforeach</select></label>
+<label>Quality<select name="quality">@foreach([''=>'—','good'=>'Good','bad'=>'Bad'] as $v=>$label)<option value="{{ $v }}" @selected(old('quality',$item['quality'])===$v)>{{ $label }}</option>@endforeach</select></label>
 </div>
 <p class="hint">{{ $item['dateNote'] }} Telegram post · {{ $item['date'] }}</p>
 <div class="row">
@@ -245,11 +245,10 @@ if(form){
    }
  }
  function update(){
- const missing=fields.state.value==='notfound'
- fields.quality.disabled=missing || fields.state.value==='dry'
+ fields.quality.disabled=fields.state.value!=='running'
  const flags=[...form.querySelectorAll('.row input[type=checkbox]')]
- flags.forEach(box=>box.disabled=missing)
- const tags=[fields.visited_at.value || 'Undated',fields.state.selectedOptions[0].text]
+ const tags=[fields.visited_at.value || 'Undated']
+ if(fields.state.value) tags.push(fields.state.selectedOptions[0].text)
  if(!fields.quality.disabled && fields.quality.value) tags.push(fields.quality.selectedOptions[0].text+' quality')
  flags.filter(box=>box.checked && !box.disabled).forEach(box=>tags.push(box.labels[0].textContent.trim()))
  const count=photos.filter(box=>box.checked).length
