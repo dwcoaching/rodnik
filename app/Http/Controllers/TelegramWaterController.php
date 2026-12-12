@@ -6,10 +6,12 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateReportAction;
 use App\Actions\Springs\PostSpringsAction;
+use App\Actions\UploadReportPhotoAction;
 use App\Models\Report;
 use App\Models\Spring;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -18,6 +20,34 @@ use Illuminate\Validation\ValidationException;
 final class TelegramWaterController
 {
     private const ANDREW = 3;
+
+    private const MEDIA = 'telegram-water/media-20261212';
+
+    private function photosFor(array $item): array
+    {
+        $manifest = Storage::disk('local')->json(self::MEDIA.'/manifest.json');
+        abort_unless(isset($manifest['posts'], $manifest['files']), 503, 'Telegram archive unavailable.');
+        $photos = [];
+        foreach ($item['messages'] as $message) {
+            // The ferry post is linked solely for the dates of the other January stops.
+            if ($message === '94691' && $message !== $item['post']) {
+                continue;
+            }
+            foreach ($manifest['posts'][$message]['photos'] ?? [] as $id) {
+                $photos[$id] = [
+                    'path' => Storage::disk('local')->path(self::MEDIA.'/images/'.$id.'.jpg'),
+                    'hash' => $manifest['files'][$id]['sha256'],
+                ];
+            }
+        }
+
+        return $photos;
+    }
+
+    private function validPhoto(array $photo): bool
+    {
+        return is_readable($photo['path']) && hash_equals($photo['hash'], hash_file('sha256', $photo['path']));
+    }
 
     private function queue(): array
     {
@@ -120,10 +150,20 @@ final class TelegramWaterController
         $next = $this->nextPending($pending, $key, $items);
         $sources = $this->sources($item);
         $sources->load(['visibleReports' => fn ($q) => $q->orderByDesc('visited_at')]);
-        return response()->view('admin.telegram-water', compact('items', 'item', 'key', 'sources', 'done', 'dismissed', 'pending', 'next'))->header('Cache-Control', 'private, no-store');
+        $photos = [];
+        if (isset($pending[$key])) {
+            foreach ($this->photosFor($item) as $id => $photo) {
+                // Keep unpublished photos inside the authenticated, no-store response.
+                $photos[$id] = $this->validPhoto($photo)
+                    ? 'data:image/jpeg;base64,'.base64_encode(file_get_contents($photo['path']))
+                    : null;
+            }
+        }
+
+        return response()->view('admin.telegram-water', compact('items', 'item', 'key', 'sources', 'done', 'dismissed', 'pending', 'next', 'photos'))->header('Cache-Control', 'private, no-store');
     }
 
-    public function store(Request $request, string $key, CreateReportAction $createReport, PostSpringsAction $createSpring)
+    public function store(Request $request, string $key, CreateReportAction $createReport, PostSpringsAction $createSpring, UploadReportPhotoAction $uploadPhoto)
     {
         $user = $request->user();
         abort_unless($user->id === self::ANDREW, 403);
@@ -156,6 +196,22 @@ final class TelegramWaterController
             return redirect()->route('telegram-water', ['item' => $key]);
         }
 
+        $photos = $this->photosFor($item);
+        $selected = $request->validate([
+            'photos' => ['sometimes', 'array', 'max:'.count($photos)],
+            'photos.*' => ['string', 'distinct', Rule::in(array_keys($photos))],
+        ])['photos'] ?? [];
+        $uploads = [];
+        foreach ($photos as $id => $photo) {
+            if (! in_array((string) $id, $selected, true)) {
+                continue;
+            }
+            if (! $this->validPhoto($photo)) {
+                throw ValidationException::withMessages(['photos' => "Photo #{$id} is missing or damaged. Deselect it or try again."]);
+            }
+            $uploads[] = new UploadedFile($photo['path'], "telegram-{$id}.jpg", 'image/jpeg', null, true);
+        }
+
         $data = $request->validate([
             'en' => 'required|string|max:3000',
             'ru' => 'required|string|max:3000',
@@ -177,24 +233,41 @@ final class TelegramWaterController
             $item['url'],
         ]);
         // Serialize this account’s submissions, including double clicks across tabs.
-        DB::transaction(function () use ($user, $item, $data, $comment, $createReport, $createSpring) {
-            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-            $sources = $this->sources($item);
-            if ($this->published()->get($item['post'], collect())->whereIn('spring_id', $sources->keys())->isNotEmpty()) {
-                throw ValidationException::withMessages(['target' => 'This observation has already been published.']);
-            }
-            if ($data['target'] === 'new') {
-                abort_unless($item['type'], 422);
-                if ($sources->contains(fn ($s) => $s->distance <= 25)) {
-                    throw ValidationException::withMessages(['target' => 'A source is within 25 m. Check the existing pin.']);
+        $written = [];
+        try {
+            DB::transaction(function () use ($user, $item, $data, $comment, $createReport, $createSpring, $uploads, $uploadPhoto, &$written) {
+                User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+                $sources = $this->sources($item);
+                if ($this->published()->get($item['post'], collect())->whereIn('spring_id', $sources->keys())->isNotEmpty()) {
+                    throw ValidationException::withMessages(['target' => 'This observation has already been published.']);
                 }
-                [$latitude, $longitude] = explode(',', $item['target']);
-                $spring = $createSpring($user, ['latitude' => $latitude, 'longitude' => $longitude, 'type' => $data['type']]);
-            } else {
-                $spring = $sources->get($data['target']) ?? abort(422);
+                if ($data['target'] === 'new') {
+                    abort_unless($item['type'], 422);
+                    if ($sources->contains(fn ($s) => $s->distance <= 25)) {
+                        throw ValidationException::withMessages(['target' => 'A source is within 25 m. Check the existing pin.']);
+                    }
+                    [$latitude, $longitude] = explode(',', $item['target']);
+                    $spring = $createSpring($user, ['latitude' => $latitude, 'longitude' => $longitude, 'type' => $data['type']]);
+                } else {
+                    $spring = $sources->get($data['target']) ?? abort(422);
+                }
+                $report = $createReport($user, $spring, ['comment' => $comment, 'timezone' => 'Europe/Istanbul'] + $data);
+                foreach ($uploads as $file) {
+                    $photo = $uploadPhoto($user, $report, ['photo' => $file]);
+                    $written[] = $photo->filename;
+                    if (! Storage::disk('photos')->exists($photo->filename)) {
+                        throw ValidationException::withMessages(['photos' => 'Photo storage failed. Nothing was published.']);
+                    }
+                }
+            });
+        } catch (\Throwable $exception) {
+            // Filesystem writes are outside the database transaction.
+            if ($written) {
+                Storage::disk('photos')->delete($written);
             }
-            $createReport($user, $spring, ['comment' => $comment, 'timezone' => 'Europe/Istanbul'] + $data);
-        });
+            throw $exception;
+        }
+
         return redirect()->route('telegram-water', ['item' => $key]);
     }
 }

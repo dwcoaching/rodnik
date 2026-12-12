@@ -26,6 +26,16 @@ hr{border:none;border-top:1px solid #e4ebee;margin:16px 0}progress{accent-color:
 #description{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
 .preview{border-left:3px solid #00796e;background:#f2f8f7;padding:15px;border-radius:4px}
 #saved-tags{font-weight:600;color:#07695e;margin-top:5px;font-size:14px}
+.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin:12px 0}
+.photo{border:2px solid #dbe5e8;border-radius:10px;overflow:hidden}
+.photo:has(:checked){border-color:#00796e;background:#e5f6ef}
+.photo label{display:block;padding:7px;cursor:pointer}
+.photo button{padding:0;display:block;width:100%;border:none;background:#eef2f4;border-radius:0;cursor:zoom-in}
+.photo img{display:block;object-fit:contain;height:155px;width:100%}
+.photo:has(input:not(:checked)) img{opacity:.55}
+dialog{padding:12px;border:0;border-radius:12px;max-width:96vw}
+dialog::backdrop{background:#10232dcc}
+dialog img{max-height:76vh;max-width:88vw;display:block;margin-bottom:8px}
 </style>
 <body>
 @php
@@ -65,12 +75,17 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <a target="_blank" rel="noopener noreferrer" href="https://t.me/LikyaYoluinfo/{{ $message }}">{{ $loop->first?'Open in Telegram':'Related post' }} #{{ $message }} ↗</a>
 <iframe title="Telegram post {{ $message }}" referrerpolicy="no-referrer" loading="{{ $loop->first?'eager':'lazy' }}" src="https://t.me/LikyaYoluinfo/{{ $message }}?embed=1&mode=tme"></iframe>
 @endforeach
-<p class="hint">Photos stay on Telegram. If the preview is unavailable, use the post link above.</p>
+<p class="hint">If the Telegram preview is unavailable, use the post link above.</p>
 </section>
 <section>
 @if(isset($done[$key]))
 <div class="notice"><b>Published as Andrew Kolpakov</b><br><a href="/{{ $done[$key]->spring_id }}/" target="_blank">View source #{{ $done[$key]->spring_id }} ↗</a> · Report #{{ $done[$key]->id }}</div>
 <p style="white-space:pre-line">{{ $done[$key]->comment }}</p>
+<div class="photos">
+@foreach($done[$key]->photos as $photo)
+<a href="{{ $photo->url }}" class="photo" target="_blank"><img src="{{ $photo->url }}" alt="Published photo {{ $loop->iteration }}"></a>
+@endforeach
+</div>
 @elseif(isset($dismissed[$key]))
 <div class="notice"><b>Dismissed</b> · Nothing was published.</div>
 <p>{{ $item['en'] }}</p><p lang="ru">{{ $item['ru'] }}</p>
@@ -135,6 +150,31 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <textarea id="en" name="en" required rows="3">{{ old('en',$item['en']) }}</textarea>
 <label for="ru">Русский</label>
 <textarea id="ru" lang="ru" name="ru" required rows="3">{{ old('ru',$item['ru']) }}</textarea>
+<hr>
+<div class="row spread"><h2>Report photos</h2>
+@if($photos)<button type="button" id="toggle-photos">Deselect all</button>@endif
+</div>
+@if($photos)
+<p class="hint">Checked photos will be public on Rodnik. Click a photo to enlarge it. Uncheck maps, unrelated stops and images you don’t have permission to share.</p>
+@if(in_array($item['post'], ['103829','107947','138334','94745'], true))
+<p class="notice warn">This post covers multiple sources. Keep only photos of the selected pin.</p>
+@endif
+<div class="photos">
+@foreach($photos as $id=>$src)
+<div class="photo">
+@if($src)
+<button type="button" class="enlarge" aria-label="Enlarge photo {{ $id }}"><img src="{{ $src }}" alt="Telegram photo {{ $id }}"></button>
+<label><input name="photos[]" type="checkbox" value="{{ $id }}" @checked(!session()->hasOldInput() || in_array((string)$id,(array)old('photos',[]),true))> Include #{{ $id }}</label>
+@else
+<p>Photo #{{ $id }} unavailable</p>
+@endif
+</div>
+@endforeach
+</div>
+<dialog id="photo-dialog"><img alt=""><button type="button">Close photo</button></dialog>
+@else
+<p class="hint">No photos attached to this draft.</p>
+@endif
 <div class="preview">
 <h2>Public report preview</h2>
 <div id="saved-tags"></div>
@@ -179,6 +219,23 @@ const form=document.querySelector('#publish')
 if(form){
  const fields=form.elements
  const description=document.querySelector('#description')
+ const photos=[...form.querySelectorAll('input[name="photos[]"]')]
+ const toggle=document.querySelector('#toggle-photos')
+ const dialog=document.querySelector('#photo-dialog')
+ if(dialog){
+   form.querySelectorAll('.enlarge').forEach(button=>button.onclick=()=>{
+     const image=button.querySelector('img')
+     dialog.querySelector('img').src=image.src
+     dialog.querySelector('img').alt=image.alt
+     dialog.showModal()
+   })
+   dialog.querySelector('button').onclick=()=>dialog.close()
+   toggle.onclick=()=>{
+     const select=photos.some(box=>!box.checked)
+     photos.forEach(box=>box.checked=select)
+     update()
+   }
+ }
  function update(){
  const missing=fields.state.value==='notfound'
  fields.quality.disabled=missing || fields.state.value==='dry'
@@ -187,6 +244,9 @@ if(form){
  const tags=[fields.visited_at.value || 'Undated',fields.state.selectedOptions[0].text]
  if(!fields.quality.disabled && fields.quality.value) tags.push(fields.quality.selectedOptions[0].text+' quality')
  flags.filter(box=>box.checked && !box.disabled).forEach(box=>tags.push(box.labels[0].textContent.trim()))
+ const count=photos.filter(box=>box.checked).length
+ tags.push(count ? count+(count===1?' photo':' photos') : 'No photos')
+ if(toggle)toggle.textContent=count===photos.length?'Deselect all':'Select all'
  document.querySelector('#saved-tags').textContent=tags.join(' · ')
  const {en,ru,url}=description.dataset
  description.textContent=[en,fields.en.value.trim(),'',ru,fields.ru.value.trim(),'',url].join('\n')
