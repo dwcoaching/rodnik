@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Water reports · Rodnik.today</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#183541;font:15px/1.48 system-ui,sans-serif}
+main,header>div{max-width:1220px;margin:auto;padding:20px 26px}header{background:#123845;color:white}
+.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.spread{justify-content:space-between}
+header b{font-size:19px;letter-spacing:-.6px}header span{color:#c7e5e9}h1{font-size:26px;margin:6px 0;letter-spacing:-.7px}h2{font-size:17px;margin:0}
+a{color:#076b80;font-weight:600;text-underline-offset:3px}nav{margin:0 0 20px}nav select{min-width:0;flex:1}
+small,.hint{color:#536b76;font-size:13px}article{display:grid;grid-template-columns:1fr 1.08fr;gap:20px;align-items:start}
+section{min-width:0;background:white;border:1px solid #d9e3e7;padding:20px;border-radius:14px}
+label,summary{font-weight:600;font-size:14px}input,select,textarea,button,.btn{font:inherit;border:1px solid #c5d5da;border-radius:8px;background:white;color:inherit;padding:9px 12px}
+input,select,textarea{max-width:100%;accent-color:#00796e}textarea{width:100%;resize:vertical;display:block;margin:4px 0 12px;line-height:1.4}
+button,summary,.btn{cursor:pointer}button,.btn{font-weight:600;text-decoration:none}button:hover,.btn:hover{background:#e8f4f3}
+button.primary{background:#006c63;border-color:#006c63;color:white}button.primary:hover{background:#00574f}
+iframe{display:block;width:100%;height:520px;border:0;margin-top:12px}
+.pin,details,.notice{border:1px solid #dbe5e8;border-radius:9px;padding:12px;margin:10px 0}.pin:has(:checked),.notice{background:#e5f6ef;border-color:#99d3be}
+.warn{background:#fff5e3;border-color:#eed19c;color:#714611}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.fields input,.fields select{display:block;width:100%;margin-top:4px;padding:8px 5px}p{margin:8px 0 12px}summary{cursor:pointer}
+.tag{color:#007467;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+hr{border:none;border-top:1px solid #e4ebee;margin:16px 0}progress{accent-color:#2acfb7;width:110px}
+@media(max-width:850px){article{display:block}section{margin-bottom:14px}main,header>div{padding:14px}nav select{flex-basis:100%}iframe{height:430px}.fields{grid-template-columns:1fr 1fr}section{padding:14px}}
+</style>
+<body>
+@php
+$keys=array_keys($items);
+$pos=array_search($key,$keys);
+$pending=array_diff($keys,array_keys($done),[$key]);
+$next=collect($pending)->first(fn($id)=>array_search($id,$keys)>$pos) ?? reset($pending);
+$canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
+@endphp
+<header><div class="row spread"><b>Rodnik.today <span> / Water reports</span></b><span class="row">Andrew Kolpakov · Admin <progress value="{{ count($done) }}" max="{{ count($items) }}"></progress> {{ count($done) }} of {{ count($items) }} added</span></div></header>
+<main>
+<nav>
+<select aria-label="Region" id="region"><option value="">All routes</option><option>Lycian Way</option><option>Datça</option><option>Carian Trail</option></select>
+<select id="index" aria-label="Choose observation">
+@foreach($items as $id=>$row)
+<option data-region="{{ $row['region'] }}" value="{{ $id }}" @selected($key===$id)>{{ isset($done[$id])?'✓ ':'' }}{{ $loop->iteration }} · {{ $row['area'] }} · {{ $row['date'] }} · {{ $row['type'] ?: '#'.explode(',',$row['target'])[0] }}</option>
+@endforeach
+</select>
+<a class="btn" href="?item={{ $keys[($pos+count($keys)-1)%count($keys)] }}" id="prev">← Previous</a>
+<a class="btn" href="?item={{ $keys[($pos+1)%count($keys)] }}" id="next">Next →</a>
+</nav>
+@if($errors->any())<div class="notice warn">{{ $errors->first() }}</div>@endif
+<div class="row spread"><div><div class="tag">{{ $item['region']==='Datça'?'Carian Trail · Datça Peninsula':$item['region'] }} · {{ $pos+1 }}/{{ count($items) }}</div>
+<h1>{{ $item['area'] }}</h1></div>
+@if($next)<a href="?item={{ $next }}">Next unpublished →</a>@endif</div>
+<article>
+<section>
+<div class="row spread"><h2>Original post & photos</h2><small>{{ $item['date'] }}</small></div>
+@foreach($item['messages'] as $message)
+@if(!$loop->first)<hr>@endif
+<a target="_blank" rel="noopener noreferrer" href="https://t.me/LikyaYoluinfo/{{ $message }}">{{ $loop->first?'Open in Telegram':'Related post' }} #{{ $message }} ↗</a>
+<iframe title="Telegram post {{ $message }}" referrerpolicy="no-referrer" loading="{{ $loop->first?'eager':'lazy' }}" src="https://t.me/LikyaYoluinfo/{{ $message }}?embed=1&mode=tme"></iframe>
+@endforeach
+<p class="hint">Photos stay on Telegram. If the preview is unavailable, use the post link above.</p>
+</section>
+<section>
+@if(isset($done[$key]))
+<div class="notice"><b>Published as Andrew Kolpakov</b><br><a href="/{{ $done[$key]->spring_id }}/" target="_blank">View source #{{ $done[$key]->spring_id }} ↗</a> · Report #{{ $done[$key]->id }}</div>
+<p style="white-space:pre-line">{{ $done[$key]->comment }}</p>
+@else
+<form method="post" action="{{ route('telegram-water.store',$key) }}" id="publish">
+@csrf
+<div class="row spread"><h2>Rodnik source</h2><small>{{ $item['type']?'Check the location':'Existing source' }}</small></div>
+@if($item['type'])
+@php([$lat,$lon]=explode(',',$item['target']))
+<p><a href="/#m=17/{{ $lat }}/{{ $lon }}" target="_blank">Map at {{ $lat }}, {{ $lon }} ↗</a></p>
+@endif
+@if($sources->count()>1 || ($canCreate && $sources->isNotEmpty()))<div class="notice warn">Check the pin and existing reports before choosing a location.</div>@endif
+@foreach($sources as $source)
+<div class="pin">
+<div class="row spread">
+<label><input required type="radio" name="target" value="{{ $source->id }}" @checked(old('target',($sources->count()===1 && !$canCreate)?$source->id:null)==$source->id)> {{ $source->type ?: 'Water source' }} {{ isset($source->distance)?' · '.$source->distance.' m':'' }}</label>
+<a target="_blank" href="/{{ $source->id }}/">#{{ $source->id }} ↗</a></div>
+<small>{{ $source->latitude }}, {{ $source->longitude }} · {{ $source->visibleReports->count() }} {{ Str::plural('report', $source->visibleReports->count()) }}</small>
+@if($source->visibleReports->isNotEmpty())
+<details><summary>History · latest {{ $source->visibleReports->first()->visited_at?->toDateString() ?? 'undated' }}</summary>
+@foreach($source->visibleReports as $report)
+<p><b>{{ $report->visited_at?->toDateString() ?? 'Undated' }} · {{ $report->state?->value }}</b><br>{{ $report->comment }}</p>
+@endforeach
+</details>
+@endif
+</div>
+@endforeach
+@if($canCreate)
+<div class="pin">
+<label><input required name="target" type="radio" value="new" @checked(old('target')==='new')> Create a new source at this pin</label>
+<select aria-label="New source type" name="type">@foreach(\App\Models\Spring::TYPES as $type)<option @selected(old('type',$item['type'])===$type)>{{ $type }}</option>@endforeach</select>
+<p><label><input type="checkbox" name="confirm_new" value="1"> I checked the map and this is a separate source.</label></p>
+</div>
+@endif
+@if(!$canCreate && $sources->isEmpty())<div class="notice warn">This source is unavailable. Skip this item.</div>@endif
+<hr>
+<h2>Report draft</h2>
+<div class="fields">
+<label>Visit date<input type="date" name="visited_at" max="{{ $item['date'] }}" value="{{ old('visited_at',$item['visit']==='-'?'':($item['visit']?:$item['date'])) }}"></label>
+<label>Water<select name="state">@foreach([''=>'Unknown','running'=>'Has water','dripping'=>'Trickle','dry'=>'Dry'] as $v=>$label)<option value="{{ $v }}" @selected(old('state',$item['state'])===$v)>{{ $label }}</option>@endforeach</select></label>
+<label>Quality<select name="quality">@foreach([''=>'Unrated','uncertain'=>'Uncertain','bad'=>'Bad','good'=>'Good'] as $v=>$label)<option value="{{ $v }}" @selected(old('quality')===$v)>{{ $label }}</option>@endforeach</select></label>
+</div>
+<p class="hint">{{ $item['visit']==='-'?'Exact day unknown. Leave blank unless verified.':($item['visit']?'Visit date from the post.':'Suggested date is the post date. Clear or correct it if the visit was earlier.') }}</p>
+<div class="row"><label><input type="checkbox" name="access_limited" value="1" @checked(old('access_limited'))> Limited access</label><label><input type="checkbox" name="broken" value="1" @checked(old('broken'))> Broken</label></div>
+<hr>
+<label>English</label>
+<div class="hint">From the Telegram group “Ликийская тропа онлайн” ({{ $item['date'] }})</div>
+<textarea aria-label="English" name="en" required rows="3">{{ old('en',$item['en']) }}</textarea>
+<label>Русский</label>
+<div class="hint">Из чата «Ликийская тропа онлайн» в Telegram ({{ $item['date'] }})</div>
+<textarea aria-label="Русский" lang="ru" name="ru" required rows="3">{{ old('ru',$item['ru']) }}</textarea>
+<small>{{ $item['url'] }}</small>
+<hr>
+<p class="hint">Publishes publicly as Andrew Kolpakov with the group credit and post link above. Standard Rodnik notifications apply.</p>
+<button type="submit" class="primary" @disabled(!$canCreate && !$sources->count())>Add report as Andrew Kolpakov</button>
+</form>
+@endif
+</section>
+</article>
+</main>
+<script>
+const picker=document.querySelector('#index'),region=document.querySelector('#region')
+function filterRegion(){
+ const options=[...picker.options].filter(o=>{
+   o.hidden=!!region.value && o.dataset.region!==region.value && !(region.value==='Carian Trail' && o.dataset.region==='Datça')
+   return !o.hidden
+ })
+ const current=options.indexOf(picker.selectedOptions[0])
+ if(current<0){location.search='?item='+options[0].value;return}
+ document.querySelector('#prev').href='?item='+options[(current+options.length-1)%options.length].value
+ document.querySelector('#next').href='?item='+options[(current+1)%options.length].value
+}
+const saved=sessionStorage.getItem('waterRegion'),area=picker.selectedOptions[0].dataset.region
+if(saved===area || (saved==='Carian Trail' && area==='Datça')) region.value=saved
+region.onchange=()=>{sessionStorage.setItem('waterRegion',region.value);filterRegion()}
+picker.onchange=()=>location.search='?item='+picker.value
+filterRegion()
+const form=document.querySelector('#publish')
+if(form){
+ function update(){
+ const create=form.elements.target.value==='new'
+ form.querySelector('button').textContent=create?'Create source and add report as Andrew Kolpakov':'Add report as Andrew Kolpakov'
+ if(form.elements.confirm_new)form.elements.confirm_new.required=create
+ }
+ form.onchange=update;update()
+ form.onsubmit=()=>{form.querySelector('button').disabled=true}
+}
+</script>
+</body></html>

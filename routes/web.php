@@ -19,6 +19,7 @@ use App\Http\Controllers\SpringController;
 use App\Http\Controllers\SpringHistoryController;
 use App\Http\Controllers\SpringTileJsonController;
 use App\Http\Controllers\Stats\MoscowStatsController;
+use App\Http\Controllers\TelegramWaterController;
 use App\Http\Controllers\Tools\EnrichedGPXController;
 use App\Http\Controllers\TrackController;
 use App\Http\Controllers\TrackPolygonController;
@@ -201,6 +202,11 @@ Route::get('source-tiles/{revision}/{z}/{x}/{y}.png', [SourceRasterController::c
     ->where('y', '[0-9]{1,7}')
     ->withoutMiddleware('web')
     ->name('source-raster.tile');
+Route::middleware(['auth', 'can:admin'])->prefix('admin/telegram-water')->group(function () {
+    Route::get('/', [TelegramWaterController::class, 'index'])->name('telegram-water');
+    Route::post('/{key}', [TelegramWaterController::class, 'store'])->name('telegram-water.store');
+});
+
 // Disposable tuning page; delete with resources/js/rasterLab and its view.
 Route::view('admin/raster-lab', 'admin.raster-lab')->middleware(['auth', 'can:admin'])->name('raster-lab');
 Route::middleware(['auth', 'can:admin'])->prefix('admin/source-raster')->group(function () {

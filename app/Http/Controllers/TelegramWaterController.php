@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\CreateReportAction;
+use App\Actions\Springs\PostSpringsAction;
+use App\Models\Report;
+use App\Models\Spring;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+final class TelegramWaterController
+{
+    private const ANDREW = 3;
+
+    private function queue(): array
+    {
+        $items = [];
+        foreach (file(resource_path('data/telegram-water.txt'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+            if (str_starts_with($line, '#')) {
+                continue;
+            }
+            [$posts, $date, $target, $area, $state, $en, $ru, $visit, $type] = array_pad(explode('|', $line), 9, '');
+            $messages = explode('+', $posts);
+            $post = $messages[0];
+            $region = str_starts_with($area, 'Datça') ? 'Datça' : (str_starts_with($area, 'Caria') ? 'Carian Trail' : 'Lycian Way');
+            $url = 'https://t.me/LikyaYoluinfo/'.$post;
+            $key = $post.'-'.str_replace(['.', ','], ['_', '-'], $target);
+            $items[$key] = compact('messages', 'post', 'date', 'target', 'area', 'state', 'en', 'ru', 'visit', 'type', 'region', 'url');
+        }
+        return $items;
+    }
+
+    private function sources(array $item)
+    {
+        $query = Spring::query()->publicGeography();
+        if (! $item['type']) {
+            $ids = explode(',', $item['target']);
+            return $query->whereIn('id', $ids)->get()->sortBy(fn ($s) => array_search($s->id, $ids))->keyBy('id');
+        }
+        [$lat, $lon] = array_map('floatval', explode(',', $item['target']));
+        return $query->whereBetween('latitude', [$lat-.002, $lat+.002])
+            ->whereBetween('longitude', [$lon-.0025, $lon+.0025])
+            ->selectRaw('springs.*, ROUND(SQRT(POW((latitude-?)*111100, 2)+POW((longitude-?)*89600, 2))) AS distance', [$lat, $lon])
+            ->orderBy('distance')->get()->filter(fn ($source) => $source->distance <= 180)->keyBy('id');
+    }
+
+    // One Telegram post can describe several distinct sources.
+    private function published()
+    {
+        return Report::query()->where('user_id', self::ANDREW)->where('comment', 'like', '%https://t.me/LikyaYoluinfo/%')
+            ->get(['id', 'spring_id', 'comment'])->groupBy(function ($report) {
+                preg_match('~https://t\.me/LikyaYoluinfo/(\d+)$~', trim($report->comment), $match);
+                return $match[1] ?? '';
+            });
+    }
+
+    public function index(Request $request)
+    {
+        abort_unless($request->user()->id === self::ANDREW, 403);
+        $items = $this->queue();
+        $published = $this->published();
+        $done = [];
+        foreach ($items as $id => $row) {
+            if (! $published->has($row['post'])) {
+                continue;
+            }
+            $ids = $row['type'] ? $this->sources($row)->keys()->all() : explode(',', $row['target']);
+            $match = $published[$row['post']]->first(fn ($r) => in_array($r->spring_id, $ids));
+            if ($match) {
+                $done[$id] = $match;
+            }
+        }
+        $key = $request->string('item')->toString() ?: array_key_first(array_diff_key($items, $done) ?: $items);
+        $item = $items[$key] ?? abort(404);
+        $sources = $this->sources($item);
+        $sources->load(['visibleReports' => fn ($q) => $q->orderByDesc('visited_at')]);
+        return response()->view('admin.telegram-water', compact('items', 'item', 'key', 'sources', 'done'))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function store(Request $request, string $key, CreateReportAction $createReport, PostSpringsAction $createSpring)
+    {
+        $user = $request->user();
+        abort_unless($user->id === self::ANDREW, 403);
+        $item = $this->queue()[$key] ?? abort(404);
+        $data = $request->validate([
+            'en' => 'required|string|max:3000',
+            'ru' => 'required|string|max:3000',
+            'visited_at' => 'nullable|date_format:Y-m-d|before_or_equal:'.$item['date'],
+            'state' => 'nullable|in:running,dripping,dry',
+            'quality' => 'nullable|in:good,uncertain,bad',
+            'access_limited' => 'sometimes|boolean',
+            'broken' => 'sometimes|boolean',
+            'target' => 'required|string',
+            'confirm_new' => 'required_if:target,new|accepted_if:target,new',
+            'type' => ['required_if:target,new', Rule::in(Spring::TYPES)],
+        ]);
+        $comment = "From the Telegram group “Ликийская тропа онлайн” ({$item['date']})\n{$data['en']}\n\nИз чата «Ликийская тропа онлайн» в Telegram ({$item['date']})\n{$data['ru']}\n\n{$item['url']}";
+        // Serialize this account’s submissions, including double clicks across tabs.
+        DB::transaction(function () use ($user, $item, $data, $comment, $createReport, $createSpring) {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $sources = $this->sources($item);
+            if ($this->published()->get($item['post'], collect())->whereIn('spring_id', $sources->keys())->isNotEmpty()) {
+                throw ValidationException::withMessages(['target' => 'This observation has already been published.']);
+            }
+            if ($data['target'] === 'new') {
+                abort_unless($item['type'], 422);
+                if ($sources->contains(fn ($s) => $s->distance <= 25)) {
+                    throw ValidationException::withMessages(['target' => 'A source is within 25 m. Check the existing pin.']);
+                }
+                [$latitude, $longitude] = explode(',', $item['target']);
+                $spring = $createSpring($user, ['latitude' => $latitude, 'longitude' => $longitude, 'type' => $data['type']]);
+            } else {
+                $spring = $sources->get($data['target']) ?? abort(422);
+            }
+            $createReport($user, $spring, ['comment' => $comment, 'timezone' => 'Europe/Istanbul'] + $data);
+        });
+        return redirect()->route('telegram-water', ['item' => $key]);
+    }
+}
