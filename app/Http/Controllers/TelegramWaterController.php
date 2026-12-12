@@ -140,10 +140,59 @@ final class TelegramWaterController
         return null;
     }
 
+    private function filters(Request $request): array
+    {
+        $region = $request->string('region')->toString();
+        $match = $request->string('match')->toString();
+        abort_unless(in_array($region, ['', 'Lycian Way', 'Datça', 'Carian Trail'], true)
+            && in_array($match, ['', 'easy', 'review', 'absent'], true), 404);
+
+        return array_filter(compact('region', 'match'));
+    }
+
+    private function filteredQueue(array $items, array $filters): array
+    {
+        $region = $filters['region'] ?? '';
+        $items = array_filter($items, fn ($row) => ! $region || $region === $row['region']
+            || ($region === 'Carian Trail' && $row['region'] === 'Datça'));
+
+        // Resolve the curated Rodnik IDs in one query. Only coordinate pins need a radius lookup.
+        $ids = collect($items)->reject(fn ($row) => $row['type'])
+            ->flatMap(fn ($row) => explode(',', $row['target']))->unique();
+        $available = Spring::query()->publicGeography()->whereIn('id', $ids)->pluck('id')->all();
+        $counts = ['easy' => 0, 'review' => 0, 'absent' => 0];
+        foreach ($items as $id => $row) {
+            if ($row['type']) {
+                $sources = $this->sources($row);
+                $match = match (true) {
+                    $sources->isEmpty() => 'absent',
+                    $sources->count() === 1 && $sources->first()->distance <= 25 => 'easy',
+                    default => 'review',
+                };
+            } else {
+                $matches = array_intersect(explode(',', $row['target']), $available);
+                $match = count($matches) === 1 ? 'easy' : 'review';
+            }
+            $counts[$match]++;
+            $items[$id]['match'] = $match;
+        }
+
+        if (isset($filters['match'])) {
+            $items = array_filter($items, fn ($row) => $row['match'] === $filters['match']);
+        }
+
+        return [$items, $counts];
+    }
+
     public function index(Request $request)
     {
         abort_unless($request->user()->id === self::ANDREW, 403);
-        $items = $this->queue();
+        $filters = $this->filters($request);
+        [$items, $counts] = $this->filteredQueue($this->queue(), $filters);
+        if (! $items) {
+            return redirect()->route('telegram-water', array_diff_key($filters, ['match' => true]))
+                ->with('emptyFilter', 'No drafts in this category for the selected route. Showing all matches.');
+        }
         [$done, $dismissed, $pending] = $this->reviewStatus($items);
         $key = $request->string('item')->toString() ?: array_key_first($pending ?: $items);
         $item = $items[$key] ?? abort(404);
@@ -160,7 +209,7 @@ final class TelegramWaterController
             }
         }
 
-        return response()->view('admin.telegram-water', compact('items', 'item', 'key', 'sources', 'done', 'dismissed', 'pending', 'next', 'photos'))->header('Cache-Control', 'private, no-store');
+        return response()->view('admin.telegram-water', compact('items', 'item', 'key', 'filters', 'counts', 'sources', 'done', 'dismissed', 'pending', 'next', 'photos'))->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request, string $key, CreateReportAction $createReport, PostSpringsAction $createSpring, UploadReportPhotoAction $uploadPhoto)
@@ -169,31 +218,33 @@ final class TelegramWaterController
         abort_unless($user->id === self::ANDREW, 403);
         $items = $this->queue();
         $item = $items[$key] ?? abort(404);
+        $filters = $this->filters($request);
         $path = self::DISMISSED.'/'.$key;
         $disk = Storage::disk('local');
 
         if ($request->has('decision')) {
             $request->validate(['decision' => 'required|in:dismiss,restore']);
+            [$items] = $this->filteredQueue($items, $filters);
+            abort_unless(isset($items[$key]), 409);
             [$done, , $pending] = $this->reviewStatus($items);
             abort_if(isset($done[$key]), 409);
 
             if ($request->input('decision') === 'restore') {
                 abort_unless($disk->delete($path), 500);
 
-                return redirect()->route('telegram-water', ['item' => $key]);
+                return redirect()->route('telegram-water', $filters + ['item' => $key]);
             }
 
             abort_unless($disk->put($path, now()->toIso8601String()), 500);
             unset($pending[$key]);
-            $preferred = $request->string("next")->toString();
-            $next = isset($pending[$preferred]) ? $preferred : $this->nextPending($pending, $key, $items);
+            $next = $this->nextPending($pending, $key, $items);
 
-            return redirect()->route('telegram-water', ['item' => $next ?? $key])
+            return redirect()->route('telegram-water', $filters + ['item' => $next ?? $key])
                 ->with('dismissedKey', $key);
         }
 
         if ($disk->exists($path)) {
-            return redirect()->route('telegram-water', ['item' => $key]);
+            return redirect()->route('telegram-water', $filters + ['item' => $key]);
         }
 
         $photos = $this->photosFor($item);
@@ -268,6 +319,10 @@ final class TelegramWaterController
             throw $exception;
         }
 
-        return redirect()->route('telegram-water', ['item' => $key]);
+        if ($data['target'] === 'new') {
+            unset($filters['match']);
+        }
+
+        return redirect()->route('telegram-water', $filters + ['item' => $key]);
     }
 }

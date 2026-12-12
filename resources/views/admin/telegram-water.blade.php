@@ -9,7 +9,7 @@
 main,header>div{max-width:1220px;margin:auto;padding:20px 26px}header{background:#123845;color:white}
 .row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.spread{justify-content:space-between}
 header b{font-size:19px;letter-spacing:-.6px}header span{color:#c7e5e9}h1{font-size:26px;margin:6px 0;letter-spacing:-.7px}h2{font-size:17px;margin:0}
-a{color:#076b80;font-weight:600;text-underline-offset:3px}nav{margin:0 0 20px}nav select{min-width:0;flex:1}
+a{color:#076b80;font-weight:600;text-underline-offset:3px}nav{margin:0 0 20px}nav select{min-width:0;flex:1}#filters{margin-bottom:12px}#filters select{max-width:100%}
 small,.hint{color:#536b76;font-size:13px}article{display:grid;grid-template-columns:1fr 1.08fr;gap:20px;align-items:start}
 section{min-width:0;background:white;border:1px solid #d9e3e7;padding:20px;border-radius:14px}
 label,summary{font-weight:600;font-size:14px}input,select,textarea,button,.btn{font:inherit;border:1px solid #c5d5da;border-radius:8px;background:white;color:inherit;padding:9px 12px}
@@ -39,34 +39,54 @@ dialog img{max-height:76vh;max-width:88vw;display:block;margin-bottom:8px}
 </style>
 <body>
 @php
+$labels=['easy'=>'Easy · 1 clear match','review'=>'Needs review · multiple options','absent'=>'Absent · create a source'];
+$browse=fn($id)=>route('telegram-water',$filters+['item'=>$id]);
+$submit=fn($id)=>route('telegram-water.store',$filters+['key'=>$id]);
 $keys=array_keys($items);
 $pos=array_search($key,$keys);
 $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 @endphp
 <header><div class="row spread"><b>Rodnik.today <span> / Water reports</span></b><span class="row">Andrew Kolpakov · Admin <progress value="{{ count($done)+count($dismissed) }}" max="{{ count($items) }}"></progress> {{ count($done) }} added · {{ count($dismissed) }} dismissed · {{ count($pending) }} pending</span></div></header>
 <main>
+<form id="filters" class="row" method="get" action="{{ route('telegram-water') }}">
+<label>Region
+<select aria-label="Region" name="region" id="region" onchange="this.form.submit()">
+<option value="">All routes</option>
+@foreach(['Lycian Way','Datça','Carian Trail'] as $name)
+<option @selected(($filters['region']??'')===$name)>{{ $name }}</option>
+@endforeach
+</select></label>
+<label>Source match
+<select aria-label="Source match" name="match" id="match" onchange="this.form.submit()">
+<option value="">All matches ({{ array_sum($counts) }})</option>
+@foreach($labels as $value=>$label)
+<option value="{{ $value }}" @selected(($filters['match']??'')===$value) @disabled(!$counts[$value])>{{ $label }} ({{ $counts[$value] }})</option>
+@endforeach
+</select></label>
+<noscript><button>Apply</button></noscript>
+</form>
+@if(session('emptyFilter'))<div class="notice">{{ session('emptyFilter') }}</div>@endif
 <nav>
-<select aria-label="Region" id="region"><option value="">All routes</option><option>Lycian Way</option><option>Datça</option><option>Carian Trail</option></select>
-<select id="index" aria-label="Choose observation">
+<select onchange="location.href=this.value" id="index" aria-label="Choose observation">
 @foreach($items as $id=>$row)
-<option data-pending="{{ isset($pending[$id]) ? 1 : 0 }}" data-region="{{ $row['region'] }}" value="{{ $id }}" @selected($key===$id)>{{ isset($done[$id])?'✓ ':(isset($dismissed[$id])?'Dismissed · ':'') }}{{ $loop->iteration }} · {{ $row['area'] }} · {{ $row['visitedAt'] }} · {{ $row['type'] ?: '#'.explode(',',$row['target'])[0] }}</option>
+<option value="{{ $browse($id) }}" @selected($key===$id)>{{ isset($done[$id])?'✓ ':(isset($dismissed[$id])?'Dismissed · ':'') }}{{ $loop->iteration }} · {{ $row['area'] }} · {{ $row['visitedAt'] }} · {{ $row['type'] ?: '#'.explode(',',$row['target'])[0] }}</option>
 @endforeach
 </select>
-<a class="btn" href="?item={{ $keys[($pos+count($keys)-1)%count($keys)] }}" id="prev">← Previous</a>
-<a class="btn" href="?item={{ $keys[($pos+1)%count($keys)] }}" id="next">Next →</a>
+<a class="btn" href="{{ $browse($keys[($pos+count($keys)-1)%count($keys)]) }}" id="prev">← Previous</a>
+<a class="btn" href="{{ $browse($keys[($pos+1)%count($keys)]) }}" id="next">Next →</a>
 </nav>
 @if(session('dismissedKey') && session('dismissedKey') !== $key)
-<form class="notice row spread" method="post" action="{{ route('telegram-water.store',session('dismissedKey')) }}">
+<form class="notice row spread" method="post" action="{{ $submit(session('dismissedKey')) }}">
 @csrf
 <span>Draft dismissed. Nothing was published.</span>
 <button name="decision" value="restore">Undo dismissal</button>
 </form>
 @endif
-@if(!$pending)<div class="notice">All drafts reviewed. Choose a dismissed draft above to restore it.</div>@endif
+@if(!$pending)<div class="notice">All drafts in this view reviewed. Choose a dismissed draft above to restore it.</div>@endif
 @if($errors->any())<div class="notice warn">{{ $errors->first() }}</div>@endif
-<div class="row spread"><div><div class="tag">{{ $item['region']==='Datça'?'Carian Trail · Datça Peninsula':$item['region'] }} · {{ $pos+1 }}/{{ count($items) }}</div>
+<div class="row spread"><div><div class="tag">{{ $item['region']==='Datça'?'Carian Trail · Datça Peninsula':$item['region'] }} · {{ $pos+1 }}/{{ count($items) }} · {{ $labels[$item['match']] }}</div>
 <h1>{{ $item['area'] }}</h1></div>
-@if($next)<a id="pending" href="?item={{ $next }}">Next pending →</a>@endif</div>
+@if($next)<a id="pending" href="{{ $browse($next) }}">Next pending →</a>@endif</div>
 <article>
 <section>
 <div class="row spread"><h2>Original post & photos</h2><small>{{ $item['date'] }}</small></div>
@@ -89,18 +109,18 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 @elseif(isset($dismissed[$key]))
 <div class="notice"><b>Dismissed</b> · Nothing was published.</div>
 <p>{{ $item['en'] }}</p><p lang="ru">{{ $item['ru'] }}</p>
-<form method="post" action="{{ route('telegram-water.store',$key) }}">
+<form method="post" action="{{ $submit($key) }}">
 @csrf
 <button name="decision" value="restore">Restore draft</button>
 </form>
 @else
-<form method="post" action="{{ route('telegram-water.store',$key) }}" class="row spread" id="dismiss">
+<form method="post" action="{{ $submit($key) }}" class="row spread" id="dismiss">
 @csrf
 <span class="hint">No report needed?</span>
 <button name="decision" value="dismiss">Dismiss</button>
 </form>
 <hr>
-<form method="post" action="{{ route('telegram-water.store',$key) }}" id="publish">
+<form method="post" action="{{ $submit($key) }}" id="publish">
 @csrf
 <div class="row spread"><h2>Rodnik source</h2><small>{{ $item['type']?'Check the location':'Existing source' }}</small></div>
 @if($item['type'])
@@ -194,27 +214,6 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 </article>
 </main>
 <script>
-const picker=document.querySelector('#index'),region=document.querySelector('#region')
-function filterRegion(){
- const options=[...picker.options].filter(o=>{
-   o.hidden=!!region.value && o.dataset.region!==region.value && !(region.value==='Carian Trail' && o.dataset.region==='Datça')
-   return !o.hidden
- })
- const current=options.indexOf(picker.selectedOptions[0])
- if(current<0){location.search='?item='+options[0].value;return}
- const nextPending=options.slice(current+1).concat(options.slice(0,current)).find(o=>o.dataset.pending==='1')
- const pendingLink=document.querySelector('#pending')
- if(pendingLink && nextPending)pendingLink.href='?item='+nextPending.value
- const dismiss=document.querySelector('#dismiss')
- if(dismiss && nextPending)dismiss.action=dismiss.action.split('?')[0]+'?next='+nextPending.value
- document.querySelector('#prev').href='?item='+options[(current+options.length-1)%options.length].value
- document.querySelector('#next').href='?item='+options[(current+1)%options.length].value
-}
-const saved=sessionStorage.getItem('waterRegion'),area=picker.selectedOptions[0].dataset.region
-if(saved===area || (saved==='Carian Trail' && area==='Datça')) region.value=saved
-region.onchange=()=>{sessionStorage.setItem('waterRegion',region.value);filterRegion()}
-picker.onchange=()=>location.search='?item='+picker.value
-filterRegion()
 const form=document.querySelector('#publish')
 if(form){
  const fields=form.elements
