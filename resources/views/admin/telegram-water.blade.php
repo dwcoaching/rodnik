@@ -31,26 +31,32 @@ hr{border:none;border-top:1px solid #e4ebee;margin:16px 0}progress{accent-color:
 @php
 $keys=array_keys($items);
 $pos=array_search($key,$keys);
-$pending=array_diff($keys,array_keys($done),[$key]);
-$next=collect($pending)->first(fn($id)=>array_search($id,$keys)>$pos) ?? reset($pending);
 $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 @endphp
-<header><div class="row spread"><b>Rodnik.today <span> / Water reports</span></b><span class="row">Andrew Kolpakov · Admin <progress value="{{ count($done) }}" max="{{ count($items) }}"></progress> {{ count($done) }} of {{ count($items) }} added</span></div></header>
+<header><div class="row spread"><b>Rodnik.today <span> / Water reports</span></b><span class="row">Andrew Kolpakov · Admin <progress value="{{ count($done)+count($dismissed) }}" max="{{ count($items) }}"></progress> {{ count($done) }} added · {{ count($dismissed) }} dismissed · {{ count($pending) }} pending</span></div></header>
 <main>
 <nav>
 <select aria-label="Region" id="region"><option value="">All routes</option><option>Lycian Way</option><option>Datça</option><option>Carian Trail</option></select>
 <select id="index" aria-label="Choose observation">
 @foreach($items as $id=>$row)
-<option data-region="{{ $row['region'] }}" value="{{ $id }}" @selected($key===$id)>{{ isset($done[$id])?'✓ ':'' }}{{ $loop->iteration }} · {{ $row['area'] }} · {{ $row['visitedAt'] }} · {{ $row['type'] ?: '#'.explode(',',$row['target'])[0] }}</option>
+<option data-pending="{{ isset($pending[$id]) ? 1 : 0 }}" data-region="{{ $row['region'] }}" value="{{ $id }}" @selected($key===$id)>{{ isset($done[$id])?'✓ ':(isset($dismissed[$id])?'Dismissed · ':'') }}{{ $loop->iteration }} · {{ $row['area'] }} · {{ $row['visitedAt'] }} · {{ $row['type'] ?: '#'.explode(',',$row['target'])[0] }}</option>
 @endforeach
 </select>
 <a class="btn" href="?item={{ $keys[($pos+count($keys)-1)%count($keys)] }}" id="prev">← Previous</a>
 <a class="btn" href="?item={{ $keys[($pos+1)%count($keys)] }}" id="next">Next →</a>
 </nav>
+@if(session('dismissedKey') && session('dismissedKey') !== $key)
+<form class="notice row spread" method="post" action="{{ route('telegram-water.store',session('dismissedKey')) }}">
+@csrf
+<span>Draft dismissed. Nothing was published.</span>
+<button name="decision" value="restore">Undo dismissal</button>
+</form>
+@endif
+@if(!$pending)<div class="notice">All drafts reviewed. Choose a dismissed draft above to restore it.</div>@endif
 @if($errors->any())<div class="notice warn">{{ $errors->first() }}</div>@endif
 <div class="row spread"><div><div class="tag">{{ $item['region']==='Datça'?'Carian Trail · Datça Peninsula':$item['region'] }} · {{ $pos+1 }}/{{ count($items) }}</div>
 <h1>{{ $item['area'] }}</h1></div>
-@if($next)<a href="?item={{ $next }}">Next unpublished →</a>@endif</div>
+@if($next)<a id="pending" href="?item={{ $next }}">Next pending →</a>@endif</div>
 <article>
 <section>
 <div class="row spread"><h2>Original post & photos</h2><small>{{ $item['date'] }}</small></div>
@@ -65,7 +71,20 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 @if(isset($done[$key]))
 <div class="notice"><b>Published as Andrew Kolpakov</b><br><a href="/{{ $done[$key]->spring_id }}/" target="_blank">View source #{{ $done[$key]->spring_id }} ↗</a> · Report #{{ $done[$key]->id }}</div>
 <p style="white-space:pre-line">{{ $done[$key]->comment }}</p>
+@elseif(isset($dismissed[$key]))
+<div class="notice"><b>Dismissed</b> · Nothing was published.</div>
+<p>{{ $item['en'] }}</p><p lang="ru">{{ $item['ru'] }}</p>
+<form method="post" action="{{ route('telegram-water.store',$key) }}">
+@csrf
+<button name="decision" value="restore">Restore draft</button>
+</form>
 @else
+<form method="post" action="{{ route('telegram-water.store',$key) }}" class="row spread" id="dismiss">
+@csrf
+<span class="hint">No report needed?</span>
+<button name="decision" value="dismiss">Dismiss</button>
+</form>
+<hr>
 <form method="post" action="{{ route('telegram-water.store',$key) }}" id="publish">
 @csrf
 <div class="row spread"><h2>Rodnik source</h2><small>{{ $item['type']?'Check the location':'Existing source' }}</small></div>
@@ -125,7 +144,10 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 </div>
 <hr>
 <p class="hint">Publishes publicly as Andrew Kolpakov with the group credit and post link above. Standard Rodnik notifications apply.</p>
+<div class="row spread">
 <button type="submit" class="primary" @disabled(!$canCreate && !$sources->count())>Add report as Andrew Kolpakov</button>
+<button type="submit" form="dismiss" name="decision" value="dismiss">Dismiss</button>
+</div>
 </form>
 @endif
 </section>
@@ -140,6 +162,11 @@ function filterRegion(){
  })
  const current=options.indexOf(picker.selectedOptions[0])
  if(current<0){location.search='?item='+options[0].value;return}
+ const nextPending=options.slice(current+1).concat(options.slice(0,current)).find(o=>o.dataset.pending==='1')
+ const pendingLink=document.querySelector('#pending')
+ if(pendingLink && nextPending)pendingLink.href='?item='+nextPending.value
+ const dismiss=document.querySelector('#dismiss')
+ if(dismiss && nextPending)dismiss.action=dismiss.action.split('?')[0]+'?next='+nextPending.value
  document.querySelector('#prev').href='?item='+options[(current+options.length-1)%options.length].value
  document.querySelector('#next').href='?item='+options[(current+1)%options.length].value
 }
@@ -164,11 +191,11 @@ if(form){
  const {en,ru,url}=description.dataset
  description.textContent=[en,fields.en.value.trim(),'',ru,fields.ru.value.trim(),'',url].join('\n')
  const create=form.elements.target.value==='new'
- form.querySelector('button').textContent=create?'Create source and add report as Andrew Kolpakov':'Add report as Andrew Kolpakov'
+ form.querySelector('.primary').textContent=create?'Create source and add report as Andrew Kolpakov':'Add report as Andrew Kolpakov'
  if(form.elements.confirm_new)form.elements.confirm_new.required=create
  }
  form.oninput=update;form.onchange=update;update()
- form.onsubmit=()=>{form.querySelector('button').disabled=true}
+ form.onsubmit=()=>{form.querySelector('.primary').disabled=true}
 }
 </script>
 </body></html>

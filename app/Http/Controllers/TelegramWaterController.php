@@ -11,6 +11,7 @@ use App\Models\Spring;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -73,10 +74,10 @@ final class TelegramWaterController
             });
     }
 
-    public function index(Request $request)
+    private const DISMISSED = 'telegram-water/dismissed';
+
+    private function reviewStatus(array $items): array
     {
-        abort_unless($request->user()->id === self::ANDREW, 403);
-        $items = $this->queue();
         $published = $this->published();
         $done = [];
         foreach ($items as $id => $row) {
@@ -89,18 +90,72 @@ final class TelegramWaterController
                 $done[$id] = $match;
             }
         }
-        $key = $request->string('item')->toString() ?: array_key_first(array_diff_key($items, $done) ?: $items);
+        $files = Storage::disk('local')->files(self::DISMISSED);
+        $dismissed = array_intersect_key(array_flip(array_map('basename', $files)), $items);
+        $dismissed = array_diff_key($dismissed, $done);
+
+        return [$done, $dismissed, array_diff_key($items, $done, $dismissed)];
+    }
+
+    private function nextPending(array $pending, string $key, array $items): ?string
+    {
+        $keys = array_keys($items);
+        $pos = array_search($key, $keys, true);
+        foreach (array_merge(array_slice($keys, $pos + 1), array_slice($keys, 0, $pos)) as $id) {
+            if (isset($pending[$id])) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
+    public function index(Request $request)
+    {
+        abort_unless($request->user()->id === self::ANDREW, 403);
+        $items = $this->queue();
+        [$done, $dismissed, $pending] = $this->reviewStatus($items);
+        $key = $request->string('item')->toString() ?: array_key_first($pending ?: $items);
         $item = $items[$key] ?? abort(404);
+        $next = $this->nextPending($pending, $key, $items);
         $sources = $this->sources($item);
         $sources->load(['visibleReports' => fn ($q) => $q->orderByDesc('visited_at')]);
-        return response()->view('admin.telegram-water', compact('items', 'item', 'key', 'sources', 'done'))->header('Cache-Control', 'private, no-store');
+        return response()->view('admin.telegram-water', compact('items', 'item', 'key', 'sources', 'done', 'dismissed', 'pending', 'next'))->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request, string $key, CreateReportAction $createReport, PostSpringsAction $createSpring)
     {
         $user = $request->user();
         abort_unless($user->id === self::ANDREW, 403);
-        $item = $this->queue()[$key] ?? abort(404);
+        $items = $this->queue();
+        $item = $items[$key] ?? abort(404);
+        $path = self::DISMISSED.'/'.$key;
+        $disk = Storage::disk('local');
+
+        if ($request->has('decision')) {
+            $request->validate(['decision' => 'required|in:dismiss,restore']);
+            [$done, , $pending] = $this->reviewStatus($items);
+            abort_if(isset($done[$key]), 409);
+
+            if ($request->input('decision') === 'restore') {
+                abort_unless($disk->delete($path), 500);
+
+                return redirect()->route('telegram-water', ['item' => $key]);
+            }
+
+            abort_unless($disk->put($path, now()->toIso8601String()), 500);
+            unset($pending[$key]);
+            $preferred = $request->string("next")->toString();
+            $next = isset($pending[$preferred]) ? $preferred : $this->nextPending($pending, $key, $items);
+
+            return redirect()->route('telegram-water', ['item' => $next ?? $key])
+                ->with('dismissedKey', $key);
+        }
+
+        if ($disk->exists($path)) {
+            return redirect()->route('telegram-water', ['item' => $key]);
+        }
+
         $data = $request->validate([
             'en' => 'required|string|max:3000',
             'ru' => 'required|string|max:3000',
