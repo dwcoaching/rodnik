@@ -313,7 +313,7 @@ final class TelegramWaterController
             'type' => ['required_if:target,new', Rule::in(Spring::TYPES)],
         ]);
         // Browsers submit textarea line breaks as CRLF, while the preview uses LF.
-        $data = str_replace("\r\n", "\n", $data);
+        $data['en'] = str_replace("\r\n", "\n", $data['en']);
         $comment = implode("\n", [
             $item['creditEn'], $data['en'], '',
             $item['creditRu'], $item['ru'], '',
