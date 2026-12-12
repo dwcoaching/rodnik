@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 final class TelegramWaterController
 {
-    private const ANDREW = 3;
+    private const REVIEWERS = [1, 3]; // Ilia Romashkov and Andrew Kolpakov
 
     private const MEDIA = 'telegram-water/media-20261212';
 
@@ -103,8 +103,8 @@ final class TelegramWaterController
     // One Telegram post can describe several distinct sources.
     private function published()
     {
-        return Report::query()->where('user_id', self::ANDREW)->where('comment', 'like', '%https://t.me/LikyaYoluinfo/%')
-            ->get(['id', 'spring_id', 'comment'])->groupBy(function ($report) {
+        return Report::query()->whereIn('user_id', self::REVIEWERS)->with('user:id,name')->where('comment', 'like', '%https://t.me/LikyaYoluinfo/%')
+            ->get(['id', 'user_id', 'spring_id', 'comment'])->groupBy(function ($report) {
                 preg_match('~https://t\.me/LikyaYoluinfo/(\d+)$~', trim($report->comment), $match);
                 return $match[1] ?? '';
             });
@@ -211,7 +211,8 @@ final class TelegramWaterController
 
     public function index(Request $request)
     {
-        abort_unless($request->user()->id === self::ANDREW, 403);
+        $reviewer = $request->user();
+        abort_unless(in_array($reviewer->id, self::REVIEWERS, true), 403);
         $filters = $this->filters($request);
         [$items, $counts] = $this->filteredQueue($this->queue(), $filters);
         if (! $items) {
@@ -241,13 +242,13 @@ final class TelegramWaterController
             }
         }
 
-        return response()->view('admin.telegram-water', compact('passages', 'items', 'item', 'key', 'filters', 'counts', 'sources', 'done', 'dismissed', 'pending', 'next', 'photos'))->header('Cache-Control', 'private, no-store');
+        return response()->view('admin.telegram-water', compact('reviewer', 'passages', 'items', 'item', 'key', 'filters', 'counts', 'sources', 'done', 'dismissed', 'pending', 'next', 'photos'))->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request, string $key, CreateReportAction $createReport, PostSpringsAction $createSpring, UploadReportPhotoAction $uploadPhoto)
     {
         $user = $request->user();
-        abort_unless($user->id === self::ANDREW, 403);
+        abort_unless(in_array($user->id, self::REVIEWERS, true), 403);
         $items = $this->queue();
         $item = $items[$key] ?? abort(404);
         $filters = $this->filters($request);
@@ -314,11 +315,11 @@ final class TelegramWaterController
             $item['creditRu'], $item['ru'], '',
             $item['url'],
         ]);
-        // Serialize this account’s submissions, including double clicks across tabs.
+        // Lock the same rows for both reviewers before checking for duplicate reports.
         $written = [];
         try {
             DB::transaction(function () use ($user, $item, $data, $comment, $createReport, $createSpring, $uploads, $uploadPhoto, &$written) {
-                User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+                User::query()->whereKey(self::REVIEWERS)->orderBy('id')->lockForUpdate()->get(['id']);
                 $sources = $this->sources($item);
                 if ($this->published()->get($item['post'], collect())->whereIn('spring_id', $sources->keys())->isNotEmpty()) {
                     throw ValidationException::withMessages(['target' => 'This observation has already been published.']);

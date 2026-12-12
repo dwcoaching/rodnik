@@ -49,7 +49,7 @@ $keys=array_keys($items);
 $pos=array_search($key,$keys);
 $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 @endphp
-<header><div class="row spread"><b>Rodnik.today <span> / Water reports</span></b><span class="row">Andrew Kolpakov · Admin <progress value="{{ count($done)+count($dismissed) }}" max="{{ count($items) }}"></progress> {{ count($done) }} added · {{ count($dismissed) }} dismissed · {{ count($pending) }} pending</span></div></header>
+<header><div class="row spread"><b>Rodnik.today <span> / Water reports</span></b><span class="row">{{ $reviewer->name }} · Admin <progress value="{{ count($done)+count($dismissed) }}" max="{{ count($items) }}"></progress> {{ count($done) }} added · {{ count($dismissed) }} dismissed · {{ count($pending) }} pending</span></div></header>
 <main>
 <form id="filters" class="row" method="get" action="{{ route('telegram-water') }}">
 <label>Region
@@ -111,7 +111,7 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 </section>
 <section>
 @if(isset($done[$key]))
-<div class="notice"><b>Published as Andrew Kolpakov</b><br><a href="/{{ $done[$key]->spring_id }}/" target="_blank">View source #{{ $done[$key]->spring_id }} ↗</a> · Report #{{ $done[$key]->id }}</div>
+<div class="notice"><b>Published as {{ $done[$key]->user->name }}</b><br><a href="/{{ $done[$key]->spring_id }}/" target="_blank">View source #{{ $done[$key]->spring_id }} ↗</a> · Report #{{ $done[$key]->id }}</div>
 <p style="white-space:pre-line">{{ $done[$key]->comment }}</p>
 <div class="photos">
 @foreach($done[$key]->photos as $photo)
@@ -132,7 +132,7 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <button name="decision" value="dismiss">Dismiss</button>
 </form>
 <hr>
-<form method="post" action="{{ $submit($key) }}" id="publish">
+<form method="post" action="{{ $submit($key) }}" id="publish" data-reviewer="{{ $reviewer->name }}">
 @csrf
 <div class="row spread"><h2>Rodnik source</h2><small>{{ $item['type']?'Check the location':'Existing source' }}</small></div>
 
@@ -212,9 +212,9 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <div id="description" data-en="{{ $item['creditEn'] }}" data-ru="{{ $item['creditRu'] }}" data-url="{{ $item['url'] }}"></div>
 </div>
 <hr>
-<p class="hint">Publishes publicly as Andrew Kolpakov with the group credit and post link above. Standard Rodnik notifications apply.</p>
+<p class="hint">Publishes publicly as {{ $reviewer->name }} with the group credit and post link above. Standard Rodnik notifications apply.</p>
 <div class="row spread">
-<button type="submit" class="primary" @disabled(!$canCreate && !$sources->count())>Add report as Andrew Kolpakov</button>
+<button type="submit" class="primary" @disabled(!$canCreate && !$sources->count())>Add report as {{ $reviewer->name }}</button>
 <button type="submit" form="dismiss" name="decision" value="dismiss">Dismiss</button>
 </div>
 </form>
@@ -259,7 +259,7 @@ if(form){
  const {en,ru,url}=description.dataset
  description.textContent=[en,fields.en.value.trim(),'',ru,fields.ru.value,'',url].join('\n')
  const create=form.elements.target.value==='new'
- form.querySelector('.primary').textContent=create?'Create source and add report as Andrew Kolpakov':'Add report as Andrew Kolpakov'
+ form.querySelector('.primary').textContent=(create?'Create source and add report as ':'Add report as ')+form.dataset.reviewer
  if(form.elements.confirm_new)form.elements.confirm_new.required=create
  }
  form.oninput=update;form.onchange=update;update()
