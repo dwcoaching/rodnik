@@ -303,7 +303,7 @@ final class TelegramWaterController
         $data = $request->validate([
             'en' => 'required|string|max:3000',
             'visited_at' => 'nullable|date_format:Y-m-d|before_or_equal:'.$item['date'],
-            'state' => 'required|in:running,dry',
+            'state' => 'nullable|in:running,dry',
             'quality' => 'nullable|in:good,bad',
             'access_limited' => 'sometimes|boolean',
             'littered' => 'sometimes|boolean',

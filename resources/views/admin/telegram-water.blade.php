@@ -164,7 +164,7 @@ $canCreate=$item['type'] && !$sources->contains(fn($s)=>$s->distance<=25);
 <h2>Report draft</h2>
 <div class="fields">
 <label>Visit date<input type="date" name="visited_at" max="{{ $item['date'] }}" value="{{ old('visited_at',$item['visitedAt']) }}"></label>
-<label>Water<select name="state" required><option value="" disabled @selected(!in_array(old('state',$item['state']), ['running','dry'], true))>Choose…</option>@foreach(['running'=>'Has water','dry'=>'No water'] as $v=>$label)<option value="{{ $v }}" @selected(old('state',$item['state'])===$v)>{{ $label }}</option>@endforeach</select></label>
+<label>Water<select name="state">@foreach([''=>'—','running'=>'Has water','dry'=>'No water'] as $v=>$label)<option value="{{ $v }}" @selected(old('state',$item['state'])===$v)>{{ $label }}</option>@endforeach</select></label>
 <label>Quality<select name="quality">@foreach([''=>'—','good'=>'Good','bad'=>'Bad'] as $v=>$label)<option value="{{ $v }}" @selected(old('quality',$item['quality'])===$v)>{{ $label }}</option>@endforeach</select></label>
 </div>
 <p class="hint">{{ $item['dateNote'] }} Telegram post · {{ $item['date'] }}</p>
@@ -245,7 +245,7 @@ if(form){
    }
  }
  function update(){
- fields.quality.disabled=fields.state.value!=='running'
+ fields.quality.disabled=fields.state.value==='dry'
  const flags=[...form.querySelectorAll('.row input[type=checkbox]')]
  const tags=[fields.visited_at.value || 'Undated']
  if(fields.state.value) tags.push(fields.state.selectedOptions[0].text)
