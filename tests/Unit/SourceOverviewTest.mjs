@@ -30,6 +30,7 @@ const manifest = {
 const aggregateNames = ['springsApproximatedLayer', 'springsDistantLayer', 'wateredSpringsApproximatedLayer', 'wateredSpringsDistantLayer'];
 const layer = () => ({
     visible: true, minZoom: 9, maxZoom: 9,
+    setOpacity(value) { this.opacity = value; },
     setVisible(value) { this.visible = value; },
     setMinZoom(value) { this.minZoom = value; },
     setMaxZoom(value) { this.maxZoom = value; },
@@ -321,12 +322,19 @@ test('opacity persists from transparent to fully opaque and tolerates unavailabl
     t.after(() => { globalThis.localStorage = previousStorage; });
     assert.equal(readSourceOpacity(), 0.85);
     const map = overviewMap(t);
-    map.setSourceOpacity('0');
-    assert.equal(map.springsRasterLayer.getOpacity(), 0);
-    assert.equal(readSourceOpacity(), 0);
-    map.setSourceOpacity('0.67');
-    assert.equal(map.sourceOverview.opacity, 0.67);
-    assert.equal(readSourceOpacity(), 0.67);
+    const vectors = [map.springsFinalLayer, ...aggregateNames.map(name => map[name])];
+    map.sourceOverview.opacity = 0.42;
+    map.applySourceOpacity();
+    for (const layer of vectors) assert.equal(layer.opacity, 0.42);
+
+    for (const opacity of [0, 0.67, 1]) {
+        map.setSourceOpacity(String(opacity));
+        assert.equal(map.sourceOverview.opacity, opacity);
+        assert.equal(map.springsRasterLayer.getOpacity(), opacity);
+        for (const layer of vectors) assert.equal(layer.opacity, opacity);
+        assert.equal(map.reportSelectionLayer.opacity, undefined);
+        assert.equal(readSourceOpacity(), opacity);
+    }
     assert.equal(normalizeSourceOpacity(3), 1);
     assert.equal(normalizeSourceOpacity(-2), 0);
     globalThis.localStorage = { getItem() { throw new Error(); }, setItem() { throw new Error(); } };

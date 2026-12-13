@@ -309,7 +309,7 @@
                             ><span data-map-i18n="map.layers.satellite">{{ __('ui.map.layers.satellite') }}</span></button>
                         </div>
 
-                        <div x-show="sourceOverview.ready && sourceOverview.active" class="mt-4 border-t border-gray-100 pt-3">
+                        <div class="mt-4 border-t border-gray-100 pt-3">
                             <div class="flex items-center justify-between gap-2 text-sm text-gray-700">
                                 <label for="source-overview-opacity" data-map-i18n="map.layers.source_opacity">{{ __('ui.map.layers.source_opacity') }}</label>
                                 <output for="source-overview-opacity" class="tabular-nums text-xs text-gray-500" x-text="Math.round(sourceOverview.opacity * 100) + '%'"></output>

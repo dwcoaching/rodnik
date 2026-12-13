@@ -159,9 +159,10 @@ export default class OpenLayersMap {
         this.wateredSpringsApproximatedLayer = new WateredSpringsApproximatedLayer();
         this.wateredSpringsDistantLayer = new WateredSpringsDistantLayer();
         this.springsRasterLayer = new SpringsRasterLayer({
-            opacity: this.sourceOverview.opacity,
             onError: () => this.sourceOverviewTileFailed(),
         });
+
+        this.applySourceOpacity();
 
         this.springsFinalSource = new SpringsFinalSource(() => this.featuresLoadEnd());
         this.springsUserSource = new SpringsUserSource(() => this.featuresLoadEnd());
@@ -552,9 +553,25 @@ export default class OpenLayersMap {
         }
     }
 
+    get springVectorLayers() {
+        return [
+            this.springsFinalLayer,
+            this.springsApproximatedLayer,
+            this.springsDistantLayer,
+            this.wateredSpringsApproximatedLayer,
+            this.wateredSpringsDistantLayer,
+        ];
+    }
+
+    applySourceOpacity() {
+        for (const layer of [this.springsRasterLayer, ...this.springVectorLayers]) {
+            layer.setOpacity(this.sourceOverview.opacity);
+        }
+    }
+
     setSourceOpacity(value) {
         this.sourceOverview.opacity = normalizeSourceOpacity(value);
-        this.springsRasterLayer.setOpacity(this.sourceOverview.opacity);
+        this.applySourceOpacity();
         saveSourceOpacity(this.sourceOverview.opacity);
     }
 
@@ -989,13 +1006,7 @@ export default class OpenLayersMap {
     }
 
     updateFilterStyles() {
-        [
-            this.springsFinalLayer,
-            this.springsApproximatedLayer,
-            this.springsDistantLayer,
-            this.wateredSpringsApproximatedLayer,
-            this.wateredSpringsDistantLayer,
-        ].forEach((layer) => layer.changed());
+        this.springVectorLayers.forEach(layer => layer.changed());
         this.updateSourceOverview();
     }
 
