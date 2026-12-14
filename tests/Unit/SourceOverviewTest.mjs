@@ -4,8 +4,7 @@ import test from 'node:test';
 import { inView } from 'ol/layer/Layer.js';
 import SpringsRasterLayer from '../../resources/js/layers/springs/raster.js';
 import {
-    normalizeOverviewManifest, normalizeSourceOpacity, readSourceOpacity, saveSourceOpacity,
-    sourceOverviewUrl,
+    normalizeOverviewManifest, sourceOverviewUrl,
 } from '../../resources/js/sourceOverview.js';
 import rasterLabPanel, { isStyle, previewUrl } from '../../resources/js/rasterLab/panel.js';
 
@@ -30,7 +29,6 @@ const manifest = {
 const aggregateNames = ['springsApproximatedLayer', 'springsDistantLayer', 'wateredSpringsApproximatedLayer', 'wateredSpringsDistantLayer'];
 const layer = () => ({
     visible: true, minZoom: 9, maxZoom: 9,
-    setOpacity(value) { this.opacity = value; },
     setVisible(value) { this.visible = value; },
     setMinZoom(value) { this.minZoom = value; },
     setMaxZoom(value) { this.maxZoom = value; },
@@ -40,7 +38,7 @@ function overviewMap(t) {
     const map = Object.assign(Object.create(OpenLayersMap.prototype), {
         disposed: false, overviewRequestGeneration: 0, overviewManifest: null,
         queryParameters: { user: null }, filters: {}, buffer: {},
-        sourceOverview: { ready: false, active: false, opacity: 0.85 },
+        sourceOverview: { ready: false, active: false },
         springsRasterLayer: new SpringsRasterLayer(),
         springsFinalLayer: layer(), reportSelectionLayer: layer(),
     });
@@ -313,31 +311,4 @@ test('a single failed tile keeps the raster layer and only checks for a newer re
     assert.equal(requests, 1, 'repeated errors share one manifest check');
     assert.equal(map.springsRasterLayer.getSource(), source, 'the same revision keeps its loaded tiles');
     assert.equal(map.springsRasterLayer.getVisible(), true);
-});
-
-test('opacity persists from transparent to fully opaque and tolerates unavailable storage', t => {
-    const previousStorage = globalThis.localStorage;
-    const values = new Map();
-    globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
-    t.after(() => { globalThis.localStorage = previousStorage; });
-    assert.equal(readSourceOpacity(), 0.85);
-    const map = overviewMap(t);
-    const vectors = [map.springsFinalLayer, ...aggregateNames.map(name => map[name])];
-    map.sourceOverview.opacity = 0.42;
-    map.applySourceOpacity();
-    for (const layer of vectors) assert.equal(layer.opacity, 0.42);
-
-    for (const opacity of [0, 0.67, 1]) {
-        map.setSourceOpacity(String(opacity));
-        assert.equal(map.sourceOverview.opacity, opacity);
-        assert.equal(map.springsRasterLayer.getOpacity(), opacity);
-        for (const layer of vectors) assert.equal(layer.opacity, opacity);
-        assert.equal(map.reportSelectionLayer.opacity, undefined);
-        assert.equal(readSourceOpacity(), opacity);
-    }
-    assert.equal(normalizeSourceOpacity(3), 1);
-    assert.equal(normalizeSourceOpacity(-2), 0);
-    globalThis.localStorage = { getItem() { throw new Error(); }, setItem() { throw new Error(); } };
-    assert.equal(readSourceOpacity(), 0.85);
-    assert.doesNotThrow(() => saveSourceOpacity(0.5));
 });

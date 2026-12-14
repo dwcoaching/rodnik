@@ -53,7 +53,7 @@ import { forgetLastTrack, readLastTrack, rememberLastTrack } from './lastTrack.j
 import createMapView from './mapView.js';
 import { captureTrackNavigationState, trackGeoJson } from './trackNavigationState.js';
 import { afterMapUiReady, normalizeSharedMapState, sharedMapFilters, sharedMapPage, sharedMapSources } from './sharedMapState.js';
-import { normalizeOverviewManifest, normalizeSourceOpacity, readSourceOpacity, saveSourceOpacity } from './sourceOverview.js';
+import { normalizeOverviewManifest } from './sourceOverview.js';
 
 const focusZoom = 14;
 const placeFocusDuration = 400;
@@ -125,7 +125,7 @@ export default class OpenLayersMap {
             osmTraces: false
         });
         this.sourceState = Alpine.reactive({ name: 'osm' });
-        this.sourceOverview = Alpine.reactive({ opacity: readSourceOpacity(), ready: false, active: false });
+        this.sourceOverview = Alpine.reactive({ ready: false, active: false });
         this.location = Alpine.reactive({ status: 'idle', prompting: false });
         this.locationAttempt = 0;
         this.overviewManifest = null;
@@ -161,8 +161,6 @@ export default class OpenLayersMap {
         this.springsRasterLayer = new SpringsRasterLayer({
             onError: () => this.sourceOverviewTileFailed(),
         });
-
-        this.applySourceOpacity();
 
         this.springsFinalSource = new SpringsFinalSource(() => this.featuresLoadEnd());
         this.springsUserSource = new SpringsUserSource(() => this.featuresLoadEnd());
@@ -561,18 +559,6 @@ export default class OpenLayersMap {
             this.wateredSpringsApproximatedLayer,
             this.wateredSpringsDistantLayer,
         ];
-    }
-
-    applySourceOpacity() {
-        for (const layer of [this.springsRasterLayer, ...this.springVectorLayers]) {
-            layer.setOpacity(this.sourceOverview.opacity);
-        }
-    }
-
-    setSourceOpacity(value) {
-        this.sourceOverview.opacity = normalizeSourceOpacity(value);
-        this.applySourceOpacity();
-        saveSourceOpacity(this.sourceOverview.opacity);
     }
 
     refreshLocale() {

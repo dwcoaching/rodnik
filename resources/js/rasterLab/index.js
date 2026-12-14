@@ -10,7 +10,6 @@ import XYZ from 'ol/source/XYZ.js';
 import { fromLonLat, toLonLat } from 'ol/proj.js';
 import SpringsFinalLayer from '@/layers/springs/final';
 import SpringsFinalSource from '@/sources/final';
-import { readSourceOpacity } from '../sourceOverview.js';
 import panel, { previewUrl } from './panel.js';
 
 // The real marker style reads the main map's filters; here every source is shown.
@@ -19,7 +18,7 @@ window.rodnikMap = { filters: { spring: true, water_well: true, water_tap: true,
 const start = (location.hash.match(/^#m=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)$/) ?? [null, 10, 41.3851, 2.1734]).slice(1).map(Number);
 const view = new View({ center: fromLonLat([start[2], start[1]]), zoom: start[0], maxZoom: 18, constrainResolution: false });
 // Same default opacity as visitors get from the main map's Layers slider.
-const raster = new TileLayer({ opacity: readSourceOpacity(), maxZoom: 10, zIndex: 300 });
+const raster = new TileLayer({ opacity: 0.85, maxZoom: 10, zIndex: 300 });
 const markers = new SpringsFinalLayer();
 markers.setSource(new SpringsFinalSource());
 markers.setMinZoom(10);

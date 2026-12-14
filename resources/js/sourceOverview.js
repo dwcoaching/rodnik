@@ -1,4 +1,3 @@
-const opacityStorageKey = 'rodnik.sourceOverviewOpacity';
 const typeFilters = ['spring', 'water_well', 'water_tap', 'drinking_water', 'fountain', 'other'];
 
 export function normalizeOverviewManifest(value) {
@@ -21,20 +20,4 @@ export function normalizeOverviewManifest(value) {
 export function sourceOverviewUrl(manifest, filters = {}) {
     if (filters.along || filters.with_reports || typeFilters.some(key => filters[key] === false)) return null;
     return manifest.url;
-}
-
-export function normalizeSourceOpacity(value, fallback = 0.85) {
-    if (value === null || value === undefined || value === '') return fallback;
-    const number = Number(value);
-    return Number.isFinite(number) ? Math.min(1, Math.max(0, number)) : fallback;
-}
-
-export function readSourceOpacity() {
-    try { return normalizeSourceOpacity(localStorage.getItem(opacityStorageKey)); }
-    catch { return 0.85; }
-}
-
-export function saveSourceOpacity(value) {
-    try { localStorage.setItem(opacityStorageKey, String(value)); }
-    catch { /* The map also works when browser storage is unavailable. */ }
 }
