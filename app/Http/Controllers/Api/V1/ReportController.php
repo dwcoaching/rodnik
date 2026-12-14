@@ -32,7 +32,7 @@ final class ReportController extends Controller
         }
 
         $report = $createReport($user, $spring, Arr::except($validated, 'spring_id'));
-        $report->load(['user', 'photos']);
+        $report->load(['user', 'photos', 'translation']);
 
         return (new ReportResource($report))->response()->setStatusCode(201);
     }
@@ -49,7 +49,7 @@ final class ReportController extends Controller
         }
 
         $report = $updateReport($user, $report, $request->validated());
-        $report->load(['user', 'photos']);
+        $report->load(['user', 'photos', 'translation']);
 
         return new ReportResource($report);
     }

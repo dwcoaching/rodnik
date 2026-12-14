@@ -13,6 +13,7 @@ import trackNotice from './trackNotice.js';
 import springFocus from './springFocus.js';
 import mapSearch from './mapSearch.js';
 import { installNavigation } from './navigation.js';
+import { installOriginalTextToggle } from './originalText.js';
 import { initialMapConfiguration } from './mapUrlState.js';
 import { readLocalTrackHistory } from './localTrackHistory.js';
 import OpenHelper from './openHelper.js';
@@ -529,6 +530,7 @@ window.initPhotoSwipe = function(id) {
 }
 
 installNavigation(Livewire);
+installOriginalTextToggle();
 Livewire.start()
 
 window.ymCode = 90143259;

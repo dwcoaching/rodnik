@@ -39,9 +39,7 @@
                             </h3>
                         </div>
 
-                        <div class="mt-1 text-sm text-black break-normal wrap-anywhere">
-                            {!! nl2br(e($report->shortComment)) !!}
-                        </div>
+                        <x-report-comment :report="$report" short class="mt-1 text-sm text-black break-normal wrap-anywhere" />
 
                         <x-report-condition-badges :report="$report" class="mt-1" />
 

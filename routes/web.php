@@ -8,6 +8,7 @@ use App\Http\Controllers\HeatmapController;
 use App\Http\Controllers\LatestExportController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MapController;
+use App\Http\Controllers\OriginalTextPreferenceController;
 use App\Http\Controllers\PhotoUploadController;
 use App\Http\Controllers\PlaceSearchController;
 use App\Http\Controllers\ReportController;
@@ -43,6 +44,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::post('locale/{locale}', LocaleController::class)->name('locale.update');
+Route::post('preferences/original-text', OriginalTextPreferenceController::class)
+    ->middleware(['auth', 'throttle:60,1,original-text'])->name('preferences.original-text');
 
 Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
 Route::get('sitemaps/static.xml', [SitemapController::class, 'staticPages'])->name('sitemap.static');

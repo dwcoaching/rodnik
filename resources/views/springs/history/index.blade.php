@@ -57,7 +57,8 @@
                                         {{ __('ui.report.badges.access_limited') }}<br>
                                     @endif
                                     @if ($event->comment)
-                                        {{ __('ui.history.comment') }} {{ $event->comment }}<br>
+                                        {{ __('ui.history.comment') }}
+                                        <x-report-comment :report="$event" class="break-normal wrap-anywhere" />
                                     @endif
                                     @if ($event->photos->count())
                                         <div class="mt-1">

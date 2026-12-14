@@ -29,6 +29,7 @@ final class UserReportController extends Controller
                 'user:id,name,profile_photo_path',
                 'photos:id,report_id,extension,width,height,order',
                 'spring:id,name,type,latitude,longitude',
+                'translation',
             ])
             ->orderByDesc('reports.created_at')
             ->orderByDesc('reports.id')

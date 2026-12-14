@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <x-original-text-preference />
 
         {{-- @section() escapes its value and <x-seo> escapes again, so undo the first pass. --}}
         <x-seo

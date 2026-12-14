@@ -145,6 +145,19 @@ layer(base);
     @apply inline-flex items-center rounded-sm border px-2.5 py-0.5 text-xs font-medium;
   }
 
+  /* A translated comment carries both texts; <html data-show-original> picks the one on screen. */
+  .translated-text__original {
+    display: none;
+  }
+
+  [data-show-original] .translated-text__translation {
+    display: none;
+  }
+
+  [data-show-original] .translated-text__original {
+    display: revert;
+  }
+
   .report-condition-badge--success {
     border-color: #d3e9b7;
     background-color: #d3e9b7;

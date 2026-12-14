@@ -118,6 +118,7 @@ return [
 
     'reports' => [
         'title' => 'Reports',
+        'translations' => '<code>comment</code> is always the text as its author wrote it. <code>comment_language</code> is the detected language of that text, and <code>comment_translations</code> holds simplified machine translations into Russian and English. A translation is <code>null</code> for the language the comment is already written in, and for a short while after the comment is created or edited. Both fields are read-only.',
         'list_title' => 'List a user\'s reports',
         'list_intro' => 'This public endpoint returns a user\'s visible reports, newest first, 50 per page. Pass <code>?page=N</code> for the next pages. Each report also has a short <code>spring</code> block with the source\'s <code>id</code>, <code>name</code>, <code>type</code> and coordinates.',
         'list_hidden' => 'Reports on hidden sources are only included when the request carries the token of that user or of a moderator. An unknown user returns <code>404</code>.',

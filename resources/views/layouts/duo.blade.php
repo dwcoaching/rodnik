@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <x-original-text-preference />
         <meta name="track-polygons-url" content="{{ route('track-polygons.store') }}">
         <meta name="tracks-url" content="{{ route('tracks.store') }}">
 

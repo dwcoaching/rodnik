@@ -9,6 +9,7 @@ use App\Filament\Resources\ReportResource\Pages\ListReports;
 use App\Library\HaversineDistance;
 use App\Models\Report;
 use App\Models\Spring;
+use App\Services\Translation\ReportTranslator;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Placeholder;
@@ -90,6 +91,22 @@ final class ReportResource extends Resource
                 TextColumn::make('comment')
                     ->label('Comment')
                     ->limit(80),
+                TextColumn::make('translation.source_locale')
+                    ->label('Language')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('translation.status')
+                    ->label('Translation')
+                    ->badge()
+                    ->tooltip(fn (Report $record): ?string => $record->translation?->last_error)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('translation.comment_ru')
+                    ->label('Comment (RU)')
+                    ->limit(80)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('translation.comment_en')
+                    ->label('Comment (EN)')
+                    ->limit(80)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable(),
@@ -105,6 +122,20 @@ final class ReportResource extends Resource
                         ->whereNull('from_osm')),
             ])
             ->recordActions([
+                Action::make('retranslate')
+                    ->label('Translate again')
+                    ->icon('heroicon-o-language')
+                    ->visible(fn (Report $record): bool => app(ReportTranslator::class)->enabled() && $record->hasComment() && $record->isVisible())
+                    ->requiresConfirmation()
+                    ->modalDescription('The current translation is removed, and the comment is sent to the translation queue again.')
+                    ->action(function (Report $record): void {
+                        app(ReportTranslator::class)->redo($record);
+
+                        Notification::make()
+                            ->title('Comment queued for translation')
+                            ->success()
+                            ->send();
+                    }),
                 Action::make('transferToSpring')
                     ->label('Transfer to another water source')
                     ->icon('heroicon-o-arrow-right-circle')

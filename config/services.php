@@ -51,4 +51,11 @@ return [
         'proxy' => env('TELEGRAM_HTTP_PROXY'),
     ],
 
+    'openrouter' => [
+        'key' => env('OPENROUTER_API_KEY'),
+        'base_uri' => env('OPENROUTER_BASE_URI', 'https://openrouter.ai/api/v1'),
+        // openrouter.ai is reached through the same proxy as Telegram unless it gets its own.
+        'proxy' => env('OPENROUTER_HTTP_PROXY') ?: env('TELEGRAM_HTTP_PROXY'),
+    ],
+
 ];

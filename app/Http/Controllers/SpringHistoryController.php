@@ -16,7 +16,7 @@ final class SpringHistoryController extends Controller
         }
 
         $springRevisions = $spring->springRevisions;
-        $reports = $spring->reports;
+        $reports = $spring->reports()->with('translation')->get();
 
         $events = $springRevisions->concat($reports)
             ->sortByDesc(function ($item) {

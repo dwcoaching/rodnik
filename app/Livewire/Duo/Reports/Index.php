@@ -140,7 +140,7 @@ final class Index extends Component
 
             $lastReports = $user->reports()
                 ->select('reports.*')
-                ->with(['photos', 'user', 'spring'])
+                ->with(['photos', 'user', 'spring', 'translation'])
                 ->whereNull('reports.hidden_at')
                 ->join('springs', 'springs.id', '=', 'reports.spring_id')
                 ->when(! $user->showsHiddenSpringsTo(Auth::user()), fn ($query) => $query->whereNull('springs.hidden_at'))
@@ -197,7 +197,7 @@ final class Index extends Component
 
         if (! $this->filters['along']) {
             return $query->select('reports.*')->limit($this->limit + 1)
-                ->with(['spring', 'user', 'photos'])->get();
+                ->with(['spring', 'user', 'photos', 'translation'])->get();
         }
 
         ['polygon' => $polygon, 'area' => $area] = $this->resolveTrack($this->trackPolygonHash);
@@ -207,7 +207,7 @@ final class Index extends Component
         $ids = $this->matchingReportIds($query, $area);
 
         return $query->select('reports.*')->whereIn('reports.id', $ids)
-            ->with(['spring', 'user', 'photos'])->get();
+            ->with(['spring', 'user', 'photos', 'translation'])->get();
     }
 
     /**

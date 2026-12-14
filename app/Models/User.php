@@ -54,6 +54,7 @@ final class User extends Authenticatable implements FilamentUser, HasLocalePrefe
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'prefers_original_text' => 'boolean',
     ];
 
     /**

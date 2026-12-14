@@ -196,6 +196,11 @@ name('docs.api');
         "littered": false,
         "broken": false,
         "comment": "Clear and flowing.",
+        "comment_language": "en",
+        "comment_translations": {
+          "ru": "Вода чистая, течёт.",
+          "en": null
+        },
         "author": {
           "id": 42,
           "name": "Example User",
@@ -237,6 +242,7 @@ name('docs.api');
         <p>{!! __('api.spring.map', ['tiles' => e($siteUrl.'/tiles/{z}/{x}/{y}.json')]) !!}</p>
 
         <h2 id="reports">{{ __('api.reports.title') }}</h2>
+        <p>{!! __('api.reports.translations') !!}</p>
 
         <h3 id="user-reports">{{ __('api.reports.list_title') }}</h3>
         <pre><code>curl '{{ $apiBaseUrl }}/users/42/reports?page=1' \

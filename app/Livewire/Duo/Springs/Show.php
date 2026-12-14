@@ -34,7 +34,7 @@ final class Show extends Component
             ->whereNull('from_osm')
             ->orderByRaw('COALESCE(visited_at, created_at) DESC')
             ->orderByDesc('created_at')
-            ->with(['user', 'photos'])
+            ->with(['user', 'photos', 'translation'])
             ->visible()
             ->get();
 

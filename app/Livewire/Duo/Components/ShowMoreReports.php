@@ -49,7 +49,7 @@ final class ShowMoreReports extends Component
                     ->whereNull('reports.hidden_at')
                     ->whereNull('reports.from_osm')
                     ->when(! $user->showsHiddenSpringsTo(Auth::user()), fn ($query) => $query->whereNull('springs.hidden_at'))
-                    ->with(['user', 'photos', 'spring'])
+                    ->with(['user', 'photos', 'spring', 'translation'])
                     ->latest()
                     ->skip($this->skip)
                     ->take($this->take)
@@ -63,7 +63,7 @@ final class ShowMoreReports extends Component
                     ->latest()
                     ->take($this->take)
                     ->skip($this->skip)
-                    ->with(['spring', 'user', 'photos'])
+                    ->with(['spring', 'user', 'photos', 'translation'])
                     ->get();
             }
         }

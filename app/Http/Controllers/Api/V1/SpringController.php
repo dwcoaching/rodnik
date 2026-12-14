@@ -62,6 +62,7 @@ final class SpringController extends Controller
                 ->with([
                     'user:id,name,profile_photo_path',
                     'photos:id,report_id,extension,width,height,order',
+                    'translation',
                 ])
                 ->orderByRaw('COALESCE(visited_at, created_at) DESC')
                 ->orderByDesc('created_at')

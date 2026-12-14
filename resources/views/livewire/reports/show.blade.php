@@ -146,9 +146,7 @@
                         @endif
                     </div>
 
-                    <div class="mt-2 text-base text-black break-normal wrap-anywhere">
-                        {!! nl2br(e($report->comment)) !!}
-                    </div>
+                    <x-report-comment :report="$report" class="mt-2 text-base text-black break-normal wrap-anywhere" />
 
                     <x-report-condition-badges :report="$report" class="mt-1" />
 

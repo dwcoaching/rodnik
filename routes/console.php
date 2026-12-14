@@ -21,3 +21,5 @@ Schedule::command('model:prune', ['--model' => [Track::class]])->dailyAt('04:00'
 // More often than DocsOverview::CACHE_SECONDS, so /docs visitors never compute the aggregates.
 Schedule::command('docs:overview-refresh')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('sources:raster-refresh')->everyMinute()->withoutOverlapping();
+// Picks up comments the report observer missed: older than the feature, failed, or made with an older prompt.
+Schedule::command('translations:sync')->hourly()->withoutOverlapping();

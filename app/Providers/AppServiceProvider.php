@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\CommentTranslator;
 use App\Contracts\GeographyCatalog;
 use App\Contracts\ReverseGeocoder;
+use App\Models\Report;
 use App\Models\Spring;
+use App\Observers\ReportObserver;
 use App\Observers\SpringObserver;
 use App\Services\Geocoding\DatabaseGeographyCatalog;
 use App\Services\Geocoding\GeographyReverseGeocoder;
 use App\Services\Geocoding\GeoJsonReverseGeocoder;
 use App\Services\Geocoding\RegionBoundaryIndex;
 use App\Services\Geocoding\RussiaBorderPolicy;
+use App\Services\Translation\OpenRouterCommentTranslator;
 use Carbon\Carbon;
 use GuzzleHttp\Client as HttpClient;
 use Illuminate\Contracts\Config\Repository;
@@ -44,6 +48,8 @@ final class AppServiceProvider extends ServiceProvider
             $app->make(GeographyCatalog::class),
         ));
 
+        $this->app->bind(CommentTranslator::class, OpenRouterCommentTranslator::class);
+
         // Replaces the package binding so the Bot API can go through services.telegram-bot-api.proxy.
         $this->app->bind(Telegram::class, fn () => new Telegram(
             config('services.telegram-bot-api.token'),
@@ -61,6 +67,7 @@ final class AppServiceProvider extends ServiceProvider
     {
 
         Spring::observe(SpringObserver::class);
+        Report::observe(ReportObserver::class);
 
         Carbon::setLocale(config('app.locale'));
 
