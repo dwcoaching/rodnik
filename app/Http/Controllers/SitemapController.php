@@ -6,9 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Map;
 use App\Models\Spring;
-use App\Services\Geography\PublicGeography;
 use App\Support\DuoUrl;
 use App\Support\PageMetadata;
+use App\Support\SitemapCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Response;
 
@@ -22,14 +22,14 @@ final class SitemapController extends Controller
 
     private const MAPS_PER_SITEMAP = 10000;
 
-    public function __construct(private readonly PublicGeography $geography) {}
+    public function __construct(private readonly SitemapCatalog $catalog) {}
 
     public function index(): Response
     {
-        $springPages = (int) ceil($this->visibleSprings()->count() / self::SPRINGS_PER_SITEMAP);
+        $springPages = (int) ceil($this->catalog->springsCount() / self::SPRINGS_PER_SITEMAP);
         $locationPages = [];
-        foreach (['countries', 'regions', 'cities'] as $type) {
-            $locationPages[$type] = (int) ceil($this->geography->places($type)->count() / self::PLACES_PER_SITEMAP);
+        foreach (SitemapCatalog::PLACE_TYPES as $type) {
+            $locationPages[$type] = (int) ceil(count($this->catalog->placeSlugs($type)) / self::PLACES_PER_SITEMAP);
         }
 
         return $this->xml('sitemaps.index', [
@@ -53,7 +53,7 @@ final class SitemapController extends Controller
             '/docs/coll-de-sa-batalla',
         ];
 
-        if ($this->geography->countries()->exists()) {
+        if ($this->catalog->placeSlugs('countries') !== []) {
             $paths[] = '/docs/countries';
         }
 
@@ -91,9 +91,8 @@ final class SitemapController extends Controller
 
     public function locations(string $type, int $page): Response
     {
-        abort_if($page < 1 || ! in_array($type, ['countries', 'regions', 'cities'], true), 404);
-        $places = $this->geography->places($type)->reorder()->orderBy($type.'.id')
-            ->select($type.'.slug')->forPage($page, self::PLACES_PER_SITEMAP)->pluck($type.'.slug');
+        abort_if($page < 1 || ! in_array($type, SitemapCatalog::PLACE_TYPES, true), 404);
+        $places = collect($this->catalog->placeSlugs($type))->forPage($page, self::PLACES_PER_SITEMAP);
         abort_if($places->isEmpty(), 404);
 
         $entries = $places->map(fn (string $slug): array => [

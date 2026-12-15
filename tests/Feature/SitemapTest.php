@@ -2,9 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Models\Country;
 use App\Models\Map;
+use App\Models\Spring;
+use App\Support\SitemapCatalog;
 use Dom\HTMLDocument;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -50,3 +56,49 @@ test('the static sitemap lists the docs overview and saved maps pages in both lo
         ->assertSee('hreflang="ru" href="'.url('/ru'.$path).'"', false)
         ->assertSee('hreflang="x-default" href="'.url($path).'"', false);
 })->with(['overview' => '/docs', 'saved maps' => '/docs/maps']);
+
+function sitemapCountry(string $code, string $slug): Country
+{
+    $country = Country::create(['code' => $code, 'name' => $slug, 'slug' => $slug, 'is_active' => true]);
+    // Saving normally recalculates the country from the coordinates.
+    Spring::withoutEvents(fn (): Spring => Spring::factory()->create(['country_id' => $country->id]));
+
+    return $country;
+}
+
+test('the scheduled refresh lists new places so crawlers never wait for the place queries', function () {
+    sitemapCountry('GE', 'georgia-test');
+    $this->get('/sitemaps/locations-countries-1.xml')->assertOk()->assertSee('georgia-test');
+
+    sitemapCountry('AM', 'armenia-test');
+    $this->get('/sitemaps/locations-countries-1.xml')->assertOk()->assertDontSee('armenia-test');
+
+    $this->artisan('sitemap:refresh')->assertSuccessful();
+
+    DB::enableQueryLog();
+    $this->get('/sitemaps/locations-countries-1.xml')->assertOk()->assertSeeInOrder(['georgia-test', 'armenia-test']);
+    $this->get('/sitemaps/static.xml')->assertOk()->assertSee('/docs/countries</loc>', false);
+    $this->get('/sitemap.xml')->assertOk()->assertSee('/sitemaps/springs-1.xml', false);
+
+    expect(collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query): bool => str_contains($query, 'springs')))->toBeEmpty()
+        ->and(collect(app(Schedule::class)->events())->contains(fn (Event $event): bool => str_contains($event->command, 'sitemap:refresh')
+            && $event->expression === '30 4 * * *'))->toBeTrue();
+});
+
+test('an outdated place list is served once more and refreshed after the response', function () {
+    sitemapCountry('GE', 'georgia-test');
+    $this->get('/sitemaps/locations-countries-1.xml')->assertOk();
+    sitemapCountry('AM', 'armenia-test');
+
+    $this->travel(SitemapCatalog::CACHE_SECONDS + 1)->seconds();
+
+    $this->get('/sitemaps/locations-countries-1.xml')->assertOk()->assertDontSee('armenia-test');
+    $this->get('/sitemaps/locations-countries-1.xml')->assertOk()->assertSee('armenia-test');
+});
+
+test('sitemaps start no session and set no cookies', function (string $path) {
+    Map::factory()->create();
+    sitemapCountry('GE', 'georgia-test');
+
+    expect($this->get($path)->assertOk()->headers->getCookies())->toBeEmpty();
+})->with(['/sitemap.xml', '/sitemaps/static.xml', '/sitemaps/springs-1.xml', '/sitemaps/locations-countries-1.xml', '/sitemaps/maps-1.xml']);

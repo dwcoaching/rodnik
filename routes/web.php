@@ -59,18 +59,21 @@ Route::post('locale/{locale}', LocaleController::class)->name('locale.update');
 Route::post('preferences/original-text', OriginalTextPreferenceController::class)
     ->middleware(['auth', 'throttle:60,1,original-text'])->name('preferences.original-text');
 
-Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
-Route::get('sitemaps/static.xml', [SitemapController::class, 'staticPages'])->name('sitemap.static');
-Route::get('sitemaps/springs-{page}.xml', [SitemapController::class, 'springs'])
-    ->where('page', '[1-9][0-9]{0,5}')
-    ->name('sitemap.springs');
-Route::get('sitemaps/locations-{type}-{page}.xml', [SitemapController::class, 'locations'])
-    ->whereIn('type', ['countries', 'regions', 'cities'])
-    ->where('page', '[1-9][0-9]{0,5}')
-    ->name('sitemap.locations');
-Route::get('sitemaps/maps-{page}.xml', [SitemapController::class, 'maps'])
-    ->where('page', '[1-9][0-9]{0,5}')
-    ->name('sitemap.maps');
+// Crawlers need no session or cookies.
+Route::withoutMiddleware('web')->group(function (): void {
+    Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
+    Route::get('sitemaps/static.xml', [SitemapController::class, 'staticPages'])->name('sitemap.static');
+    Route::get('sitemaps/springs-{page}.xml', [SitemapController::class, 'springs'])
+        ->where('page', '[1-9][0-9]{0,5}')
+        ->name('sitemap.springs');
+    Route::get('sitemaps/locations-{type}-{page}.xml', [SitemapController::class, 'locations'])
+        ->whereIn('type', ['countries', 'regions', 'cities'])
+        ->where('page', '[1-9][0-9]{0,5}')
+        ->name('sitemap.locations');
+    Route::get('sitemaps/maps-{page}.xml', [SitemapController::class, 'maps'])
+        ->where('page', '[1-9][0-9]{0,5}')
+        ->name('sitemap.maps');
+});
 
 $resourceRoutes = function (): void {
     Route::get('/', [WebController::class, 'index'])->name('duo');
