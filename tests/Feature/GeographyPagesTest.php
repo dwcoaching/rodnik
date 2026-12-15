@@ -429,3 +429,74 @@ test('a water source without a distance does not break its settlement page', fun
 
     $this->get('/docs/cities/'.$city->slug)->assertOk()->assertSee('Measured source')->assertSee('Unmeasured source');
 });
+
+test('settlement summaries separate posting dates from flow and expand the same public history', function (string $prefix) {
+    [$country, $region, $city] = geographyFixtures();
+    $spring = geographySpring($country, $region, $city, ['name' => 'Hill source', 'intermittent' => 'yes']);
+    $spring->osm_tags()->forceCreate(['key' => 'access', 'value' => 'private']);
+    $noReports = geographySpring($country, $region, $city, ['name' => 'Forest well']);
+    $flow = Report::factory()->for($spring)->create([
+        'visited_at' => '2025-09-11', 'created_at' => '2025-12-13', 'state' => 'dry', 'comment' => 'Dry <script>visit</script>',
+    ]);
+    Report::factory()->for($spring)->create(['state' => null, 'visited_at' => '2025-10-04', 'comment' => 'Just a photo']);
+    $undated = Report::factory()->for($spring)->create(['visited_at' => null, 'state' => 'running', 'comment' => 'Unknown day']);
+    $photo = App\Models\Photo::factory()->for($undated)->create();
+    Report::factory()->for($noReports)->create(['hidden_at' => now(), 'comment' => 'Secret']);
+    Report::factory()->for($noReports)->create(['from_osm' => true, 'comment' => 'Import only']);
+
+    $url = $prefix.'/docs/cities/'.$city->slug;
+    $sourceUrl = url($prefix.'/'.$spring->id).'/';
+    $short = $this->get($url)->assertOk()->assertViewHas('reportedCount', 1)
+        ->assertSee('view=reports')->assertSee('04.10.2025')->assertSee('11.09.2025')
+        ->assertSee('access=private')->assertSee('Forest well')
+        ->assertSee($sourceUrl.'#report-'.$flow->id)->assertSee('/agents/sources?bbox=')
+        ->assertDontSee('13.12.2025')->assertDontSee('Unknown day')->assertDontSee('Just a photo');
+    $expanded = $this->get($url.'?view=reports')->assertOk()->assertSee('13.12.2025')
+        ->assertSee('Dry <script>visit</script>')->assertDontSee('<script>visit</script>', false)
+        ->assertSee('Unknown day')->assertSee('Just a photo')->assertSee($photo->url)
+        ->assertDontSee('Secret')->assertDontSee('Import only');
+    $selector = 'section[aria-labelledby="geography-sources"] li > a';
+    expect(geographyTexts($expanded, $selector))->toBe(geographyTexts($short, $selector));
+    $this->get($sourceUrl)->assertOk()->assertSee('id="report-'.$flow->id.'"', false)
+        ->assertSee(url($url))->assertSee('Forest well');
+
+    $this->get($prefix.'/docs/countries')->assertOk()
+        ->assertViewHas('countries', fn ($list) => (int) $list->first()->reported_count === 1);
+    $this->get($prefix.'/docs/countries/'.$country->slug)->assertOk()
+        ->assertViewHas('regions', fn ($list) => (int) $list->first()->reported_count === 1);
+    $this->get($prefix.'/docs/regions/'.$region->slug)->assertOk()
+        ->assertViewHas('settlements', fn ($list) => (int) $list->first()->reported_count === 1);
+})->with(['', '/ru']);
+
+test('expanded city pages preserve the page on both navigation links and summary toggles', function () {
+    config(['geography.list_limit' => 2, 'geography.page_size' => 1]);
+    [$country, $region, $city] = geographyFixtures();
+    foreach ([1, 2] as $i) {
+        $spring = geographySpring($country, $region, $city, ['nearest_city_distance_km' => $i]);
+        Report::factory()->for($spring)->create(['comment' => 'Observation '.$i]);
+    }
+    $base = url('/docs/cities/'.$city->slug);
+    $first = $this->get($base.'?view=reports')->assertOk()->assertSee('Observation 1')->assertDontSee('Observation 2');
+    $next = geographyDocument($first)->querySelector('a[rel="next"]')->getAttribute('href');
+    expect($next)->toContain('view=reports')->toContain('page=2');
+    $second = $this->get($next)->assertOk()->assertSee('Observation 2')->assertDontSee('Observation 1')
+        ->assertSee('href="'.$base.'?page=2"', false);
+    expect(geographyDocument($second)->querySelector('a[rel="prev"]')->getAttribute('href'))->toBe($base.'?view=reports');
+});
+
+test('nearby navigation uses only active settlements with visible sources and excludes redirects', function () {
+    [$country, $region, $city] = geographyFixtures();
+    $spring = geographySpring($country, $region, $city);
+    $neighbor = geographyCity($country, $region, 'Hilltop');
+    $neighbor->update(['latitude' => 55.76, 'longitude' => 37.62]);
+    geographySpring($country, $region, $neighbor, ['name' => 'Hilltop tap', 'latitude' => 55.76]);
+    $inactive = geographyCity($country, $region, 'Inactive village');
+    $inactive->update(['is_active' => false]);
+    geographySpring($country, $region, $inactive);
+    $empty = geographyCity($country, $region, 'Empty village');
+    geographySpring($country, $region, $empty, ['name' => 'Hidden tap', 'hidden_at' => now()]);
+    geographySpring($country, $region, $empty, ['name' => 'Redirected tap', 'redirect_to_spring_id' => $spring->id]);
+    $this->get('/docs/cities/'.$city->slug)->assertOk()->assertSee('1.1 km N')
+        ->assertSee('/docs/cities/'.$neighbor->slug)->assertDontSee('Inactive village')->assertDontSee('Empty village');
+    $this->get('/'.$spring->id.'/')->assertOk()->assertSee('Hilltop tap')->assertDontSee('Hidden tap')->assertDontSee('Redirected tap');
+});

@@ -32,6 +32,8 @@
                 {!! trans_choice('ui.home.water_sources_count', $springsCount, ['count' => '<span class="px-1.5 py-0 rounded-full bg-[#33A9FF]/10 border border-[#33A9FF]">' . number_format($springsCount, 0, ',', ' ') . '</span>']) !!}
                 {!! trans_choice('ui.home.with_reports_count', $reportsCount, ['count' => '<span class="ml-0 px-1.5 py-0 rounded-full bg-[#FFD300]/25 border border-[#ff6633]">' . number_format($reportsCount, 0, ',', ' ') . '</span>']) !!}.
             </div>
+            {{-- For AI agents, which read the HTML and not the screen. Not display:none: text extractors drop hidden nodes. --}}
+            <a href="{{ route('agents.index') }}" class="sr-only" tabindex="-1">AI agents: how to read water sources and reports on this site without JavaScript</a>
         @endif
     </div>
     <section :aria-busy="busy || waitingForPolygon">

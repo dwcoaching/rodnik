@@ -104,14 +104,16 @@ test('a manual geocoding lookup without a match reports that outcome', function 
         ->and($spring->fresh()->nearest_city_id)->toBeNull();
 });
 
-test('source details do not show the country, region and nearest city block', function () {
+test('source details link to the nearest city directory without the old geocoding block', function () {
     app()->setLocale('ru');
     $spring = createGeocodingUiSpring(catalogLinks('RU', 'Moscow', 'Moscow Oblast'));
 
     Livewire::test(Show::class, ['springId' => $spring->id])
         ->assertDontSee('Ближайший населённый пункт')
         ->assertDontSee('Россия')
-        ->assertDontSee('Moscow');
+        ->assertDontSee('Moscow Oblast')
+        ->assertSee('Moscow')
+        ->assertSee(localized_route('geography.cities.show', ['city' => $spring->nearestCity->slug]));
 });
 
 test('spring JSON resources expose the derived country and nearest city', function () {

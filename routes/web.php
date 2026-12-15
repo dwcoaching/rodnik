@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AgentController;
 use App\Http\Controllers\CoverageController;
 use App\Http\Controllers\GeographyController;
 use App\Http\Controllers\HeatmapController;
@@ -42,6 +43,17 @@ use Illuminate\Support\Facades\Route;
 | contains the "web" middleware group. Now create something great!
 |
 */
+
+Route::get('agents', [AgentController::class, 'index'])->name('agents.index');
+
+// Stateless public endpoints. GPX imports always use guest track storage.
+Route::withoutMiddleware('web')->group(function (): void {
+    Route::get('llms.txt', [AgentController::class, 'guide'])->name('agents.guide');
+    Route::get('agents/sources', [AgentController::class, 'sources'])
+        ->middleware('throttle:60,1,agents-sources')->name('agents.sources');
+    Route::post('agents/tracks', [AgentController::class, 'upload'])
+        ->middleware('throttle:tracks-upload')->name('agents.tracks');
+});
 
 Route::post('locale/{locale}', LocaleController::class)->name('locale.update');
 Route::post('preferences/original-text', OriginalTextPreferenceController::class)

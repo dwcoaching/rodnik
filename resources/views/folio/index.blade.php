@@ -123,6 +123,7 @@
                       aria-current="page"
                     @endif
                   >🔌&nbsp; API</a></li>
+                  <li><a data-rodnik-navigate href="{{ route('agents.index') }}" @if (request()->routeIs('agents.index')) aria-current="page" @endif>🤖&nbsp; {{ __('geography.guide') }}</a></li>
                   {{--@auth
                     @can('admin')--}}
                   @if (app()->isLocale('en'))

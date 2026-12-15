@@ -1,4 +1,4 @@
-<li>
+<li id="report-{{ $report->id }}" class="scroll-mt-4">
     @if ($justMoved)
         <div class="border-t border-stone-200 p-4 pb-8 flex items-center">
             <div class="text-sm text-medium text-amber-700 mr-2">

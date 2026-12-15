@@ -22,6 +22,43 @@ final readonly class MapArea
         return new self($view['west'], $view['south'], $view['east'], $view['north']);
     }
 
+    public static function parse(string $value): ?self
+    {
+        $parts = explode(',', $value);
+        if (count($parts) !== 4 || array_any($parts, fn (string $number): bool => ! is_numeric($number))) {
+            return null;
+        }
+        [$west, $south, $east, $north] = array_map(floatval(...), $parts);
+        if (max(abs($west), abs($east)) > 180 || max(abs($south), abs($north)) > 90
+            || $south >= $north || $west === $east || $west - $east === 360.0) {
+            return null;
+        }
+
+        return new self($west, $south, $east, $north);
+    }
+
+    /** Bounding rectangle around a point, including circles that reach a pole. */
+    public static function around(float $latitude, float $longitude, float $km): self
+    {
+        $angle = $km / 6371;
+        $south = max(-90.0, $latitude - rad2deg($angle));
+        $north = min(90.0, $latitude + rad2deg($angle));
+        if ($south <= -90 || $north >= 90) {
+            return new self(-180, $south, 180, $north);
+        }
+
+        $delta = rad2deg(asin(min(1, sin($angle) / cos(deg2rad($latitude)))));
+        $west = $longitude - $delta;
+        $east = $longitude + $delta;
+
+        return new self($west < -180 ? $west + 360 : $west, $south, $east > 180 ? $east - 360 : $east, $north);
+    }
+
+    public function parameter(): string
+    {
+        return implode(',', [$this->west, $this->south, $this->east, $this->north]);
+    }
+
     public function contains(float $latitude, float $longitude): bool
     {
         if ($latitude < $this->south || $latitude > $this->north) {

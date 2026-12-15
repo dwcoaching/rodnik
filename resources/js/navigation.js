@@ -59,7 +59,11 @@ export function installNavigation(Livewire) {
         const base = isSavedMap(current)
             ? new URL(window.rodnikSharedMap?.resource_url ?? resourceNavigationUrl(current.href, pageData().page).href)
             : current;
-        const url = liveUrl(base.href);
+        const mapUrl = liveUrl(base.href);
+        // Keep a citation copyable until the visitor actually changes the map.
+        const report = /^#report-\d+$/.test(current.hash);
+        if (report && window.rodnikMap.view?.getAnimating()) return;
+        const url = report && (!lastMapUrl || lastMapUrl.href === mapUrl.href) ? current : mapUrl;
         const privateTrack = localTrack();
         if (url.href !== current.href || !window.history.state?.rodnik?.duo || window.history.state.rodnik.url !== url.href
             || (window.history.state.rodnik.localTrackId ?? null) !== (privateTrack?.id ?? null)
@@ -67,7 +71,7 @@ export function installNavigation(Livewire) {
             writeDuoHistory(window, url, { replace: true, localTrack: privateTrack });
         }
         activeUrl = url.href;
-        lastMapUrl = { href: url.href, ownerId: window.rodnikOwnerId };
+        lastMapUrl = { href: mapUrl.href, ownerId: window.rodnikOwnerId };
         prepareLinks();
     }
 
@@ -409,7 +413,7 @@ export function installNavigation(Livewire) {
             if (!anchor.hasAttribute('data-rodnik-navigate') || !isResource(url)) return;
             const contextual = resourceNavigationUrl(current.href, {});
             for (const [key, value] of contextual.searchParams) url.searchParams.set(key, value);
-            if (!url.hash) url.hash = current.hash;
+            if (!url.hash && !/^#report-\d+$/.test(current.hash)) url.hash = current.hash;
             anchor.href = url.href;
         });
     }

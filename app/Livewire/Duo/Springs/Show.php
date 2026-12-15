@@ -7,6 +7,7 @@ namespace App\Livewire\Duo\Springs;
 use App\Actions\GeocodeSpringAction;
 use App\Actions\Springs\UnmergeSpringsAction;
 use App\Models\Spring;
+use App\Services\Geography\Nearby;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Reactive;
@@ -27,7 +28,8 @@ final class Show extends Component
 
     public function render()
     {
-        $spring = Spring::findOrFail($this->springId);
+        $spring = Spring::with('nearestCity')->findOrFail($this->springId);
+        $neighbors = app(Nearby::class)->sources($spring);
 
         $reports = $spring
             ->reports()
@@ -43,7 +45,7 @@ final class Show extends Component
             (float) ($spring->latitude),
         ];
 
-        return view('livewire.duo.springs.show', compact('reports', 'spring', 'coordinates'));
+        return view('livewire.duo.springs.show', compact('reports', 'spring', 'coordinates', 'neighbors'));
     }
 
     public function annihilate()

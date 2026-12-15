@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Normalizer;
 
 final class PlaceSearch
@@ -309,6 +310,13 @@ final class PlaceSearch
                 ->where('is_active', true)
                 ->where(fn (Builder $query): Builder => $query->where('name', 'like', $pattern.'%')->orWhere('name_ru', 'like', $pattern.'%')))
                 ->orderByDesc('population')->limit(self::VIEW_CANDIDATES)->get());
+        }
+
+        // The name indexes distinguish Turkish dotless ı from i. The indexed URL slug
+        // supplies ASCII candidates, still checked and ranked by the same NameMatcher.
+        if ($cities->isEmpty() && preg_match('/\A[a-z][a-z -]*\z/i', $term) && mb_strlen($slug = Str::slug($term)) >= 3) {
+            $cities = City::query()->select($columns)->where('slug', 'like', $slug.'%')
+                ->where('is_active', true)->orderByDesc('population')->limit(self::CITY_CANDIDATES)->get();
         }
 
         return $cities->load(['region:id,name,name_ru', 'country:id,name,name_ru']);

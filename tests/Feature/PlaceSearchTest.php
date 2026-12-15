@@ -245,6 +245,22 @@ test('LIKE wildcards in queries match literally', function () {
         ->and(placeSearchNames(placeSearch('mo')))->toBe(['city:Moscow']);
 });
 
+test('ASCII route endpoints can use a catalog slug when local spelling has dotless i', function (string $term, string $local) {
+    $country = placeSearchCountry(['code' => 'TR', 'name' => 'Turkey']);
+    $city = placeSearchCity($country, null, [
+        'name' => $local, 'name_ru' => null, 'slug' => Str::slug($local).'-123',
+        'latitude' => 36.87, 'longitude' => 30.45,
+    ]);
+    placeSearchSpring($city);
+    placeSearchCity($country, null, ['name' => 'Other name', 'name_ru' => null, 'slug' => Str::slug($local).'-456']);
+    placeSearchCity($country, null, ['name' => $local, 'slug' => Str::slug($local).'-789', 'is_active' => false]);
+
+    placeSearch($term)->assertJsonCount(1, 'results')
+        ->assertJsonPath('results.0.name', $local)
+        ->assertJsonPath('results.0.center', [30.45, 36.87])
+        ->assertJsonPath('results.0.url', url('/docs/cities/'.$city->slug));
+})->with([['Geyikbayiri', 'Geyikbayırı'], ['hisarcandir', 'Hisarçandır']]);
+
 test('spaces, hyphens and apostrophes match each other in place names', function () {
     $country = placeSearchCountry(['bbox_west' => null, 'bbox_south' => null, 'bbox_east' => null, 'bbox_north' => null]);
     placeSearchCity($country, null, ['name' => 'Rostov-na-Donu', 'name_ru' => 'Ростов-на-Дону', 'population' => 1_100_000]);

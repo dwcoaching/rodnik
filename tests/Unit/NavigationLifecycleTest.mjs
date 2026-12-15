@@ -285,6 +285,23 @@ function click(app, anchor, modifiers = {}) {
     return event;
 }
 
+test('report citations stay copyable until the map changes and do not follow links to other sources', async t => {
+    const href = 'https://rodnik.test/1/#report-42';
+    const app = setup(t, { href });
+    const anchor = navigationAnchor('https://rodnik.test/2/');
+    app.anchors([anchor]);
+    app.window.rodnikMap.view = { getAnimating: () => true };
+    await app.ready();
+    app.change({ center: [37, 55] });
+    app.window.rodnikMap.view.getAnimating = () => false;
+    app.navigation.capture();
+    assert.equal(app.window.location.href, href);
+    assert.equal(new URL(anchor.href).hash, '');
+    app.change({ center: [1, 2] });
+    app.navigation.capture();
+    assert.match(app.window.location.hash, /^#m=/);
+});
+
 test('editing a saved view keeps the preview URL current for normal and modified clicks', async t => {
     const app = setup(t, { href: 'https://rodnik.test/user/maps/12/edit', page: null });
     const anchor = navigationAnchor('https://rodnik.test/1/#map=12/55/37', { rodnikNavigate: '', rodnikExactUrl: '' });

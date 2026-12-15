@@ -7,7 +7,10 @@ namespace App\Http\Controllers;
 use App\Models\City;
 use App\Models\Country;
 use App\Models\Region;
+use App\Services\Geography\Nearby;
 use App\Services\Geography\PublicGeography;
+use App\Services\Geography\SourceEvidence;
+use App\Services\Search\MapArea;
 use App\Support\PageNumber;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
@@ -68,21 +71,33 @@ final class GeographyController extends Controller
         ]);
     }
 
-    public function city(Request $request, City $city): View
+    public function city(Request $request, City $city, Nearby $nearby): View
     {
         $city->load(['country', 'region']);
         $total = $this->sourcesCount($city);
         $paginated = $total >= $this->listLimit();
         $this->dropStalePages($request, $paginated);
         $page = $paginated ? $this->currentPage($request) : 1;
+        $expanded = $request->query('view') === 'reports';
         $springs = $this->geography->springsFor($city)
-            ->select(['id', 'name', 'type', 'latitude', 'longitude', 'country_id', 'nearest_city_distance_km'])
-            ->with('geoCountry:id,name,name_ru')
+            ->select(['id', 'name', 'type', 'latitude', 'longitude', 'country_id', 'nearest_city_distance_km', 'intermittent', 'osm_node_id', 'osm_way_id', 'osm_missing_since'])
+            ->with(['geoCountry:id,name,name_ru', ...SourceEvidence::relations($expanded)])
             ->orderBy('nearest_city_distance_km')->orderBy('id')
             ->paginate($paginated ? $this->pageSize() : $total, ['*'], 'page', $page, $total);
         abort_if($springs->isEmpty(), 404);
 
-        return view('geography.show', [...$this->pageData($city, 'city', $total), 'springs' => $springs]);
+        if ($expanded) {
+            $springs->appends(['view' => 'reports']);
+        }
+
+        return view('geography.show', [
+            ...$this->pageData($city, 'city', $total),
+            'springs' => $springs,
+            'expanded' => $expanded,
+            'neighbors' => $nearby->settlements($city),
+            'nearby' => $nearby,
+            'area' => MapArea::around($city->latitude, $city->longitude, 10),
+        ]);
     }
 
     public function legacy(Request $request): RedirectResponse
@@ -117,6 +132,7 @@ final class GeographyController extends Controller
             'place' => $place,
             'type' => $type,
             'total' => $total,
+            'reportedCount' => $this->geography->springsFor($place)->has('visibleReports')->count(),
             'country' => $country,
             'region' => $region,
             'countryHasSources' => $country instanceof Country && $country->is_active && $this->geography->springsFor($country)->exists(),

@@ -435,6 +435,24 @@
                     </ul>
                 </div>
             </div>
+            @if ($spring->nearestCity?->is_active || $neighbors->isNotEmpty())
+                <section class="mt-2 grid gap-2 bg-white p-4 text-sm shadow-sm md:rounded-lg">
+                    <h2 class="text-lg font-bold">{{ __('geography.nearby') }}</h2>
+                    @if ($spring->nearestCity?->is_active)
+                        <a data-rodnik-navigate class="text-blue-700 hover:underline" href="{{ localized_route('geography.cities.show', ['city' => $spring->nearestCity->slug]) }}">
+                            {{ __('geography.city_title', ['name' => $spring->nearestCity->displayName()]) }}
+                        </a>
+                    @endif
+                    @foreach ($neighbors as $neighbor)
+                        <div class="flex justify-between gap-2">
+                            <a data-rodnik-navigate class="text-blue-700 hover:underline" href="{{ localized_route('springs.show', ['springId' => $neighbor->id]) }}">
+                                {{ $neighbor->name ?: __('ui.spring.types.'.\Illuminate\Support\Str::snake($neighbor->type ?: 'Water source')) }} #{{ $neighbor->id }}
+                            </a>
+                            <span class="shrink-0 text-stone-600">{{ __('geography.distance', ['distance' => number_format($neighbor->distance_km, 2, app()->isLocale('ru') ? ',' : '.', '')]) }}</span>
+                        </div>
+                    @endforeach
+                </section>
+            @endif
         @endif
     </div>
 </div>

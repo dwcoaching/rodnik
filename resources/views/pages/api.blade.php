@@ -37,6 +37,7 @@ name('docs.api');
     <article class="prose max-w-4xl break-words prose-pre:max-w-full prose-pre:overflow-x-auto">
         <h1>{{ __('api.heading') }}</h1>
         <p>{{ __('api.lead') }}</p>
+        <p>{{ __('geography.guide_link') }} <a data-rodnik-navigate href="{{ route('agents.index') }}">/agents/</a> · <a href="{{ route('agents.guide') }}" target="_blank" rel="noopener">/llms.txt</a></p>
 
         <h2 id="contract">{{ __('api.contract.title') }}</h2>
         <ul>

@@ -216,10 +216,10 @@ final class PublicGeography
      */
     private function remember(string $key, Builder $query): Collection
     {
-        $rows = Cache::remember('geography.'.$key, (int) config('geography.cache_seconds'), fn (): array => $query->toBase()->get()
+        $rows = Cache::remember('geography.v2.'.$key, (int) config('geography.cache_seconds'), fn (): array => $query->toBase()->get()
             ->map(fn (object $row): array => (array) $row)->all());
 
-        return $query->hydrate($rows);
+        return $query->getModel()->newCollection(array_map($query->getModel()->newFromBuilder(...), $rows));
     }
 
     /**
@@ -232,7 +232,21 @@ final class PublicGeography
     {
         $table = $places->getModel()->getTable();
 
-        return $places->select([$table.'.id', $table.'.slug', $table.'.name', $table.'.name_ru', 'source_counts.sources_count']);
+        $column = match ($table) {
+            'countries' => 'country_id',
+            'regions' => 'region_id',
+            'cities' => 'nearest_city_id',
+            default => throw new InvalidArgumentException('Unknown geography type.'),
+        };
+        // Aggregate only the reported sources. Keep this join out of sitemap queries.
+        $reported = Report::query()->visible()->join('springs', 'springs.id', '=', 'reports.spring_id')
+            ->whereNull('springs.hidden_at')->whereNull('springs.redirect_to_spring_id')
+            ->select('springs.'.$column)->selectRaw('COUNT(DISTINCT reports.spring_id) AS reported_count')
+            ->groupBy('springs.'.$column);
+
+        return $places->leftJoinSub($reported, 'reported', $table.'.id', '=', 'reported.'.$column)
+            ->select([$table.'.id', $table.'.slug', $table.'.name', $table.'.name_ru', 'source_counts.sources_count'])
+            ->selectRaw('COALESCE(reported.reported_count, 0) AS reported_count');
     }
 
     /**

@@ -27,7 +27,7 @@
         <header class="grid gap-3">
             @include('geography.breadcrumbs')
             <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $heading }}</h1>
-            <p class="text-lg font-medium">{{ trans_choice('geography.sources_count', $total, ['count' => $count($total)]) }}</p>
+            <p class="text-lg font-medium">{{ trans_choice('geography.sources_count', $total, ['count' => $count($total)]) }} · {{ __('geography.reported', ['count' => $count($reportedCount)]) }}</p>
             @if ($type === 'city')
                 <p class="max-w-3xl leading-7 text-zinc-600">{{ __('geography.city_help') }}</p>
                 <p class="text-sm text-zinc-600">{{ __('geography.settlement_center') }}: {{ number_format($place->latitude, 5, '.', '') }}, {{ number_format($place->longitude, 5, '.', '') }}</p>
@@ -91,6 +91,12 @@
                     <h2 id="geography-sources" class="text-xl font-semibold">{{ __('geography.source_list') }}</h2>
                     <p class="text-sm text-zinc-600">{{ __('geography.source_order') }}</p>
                 </div>
+                <div>
+                    <a class="inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                       href="{{ url()->query(request()->url(), array_filter(['view' => $expanded ? null : 'reports', 'page' => $springs->currentPage() > 1 ? $springs->currentPage() : null])) }}">
+                        {{ __($expanded ? 'geography.summary' : 'geography.read_reports') }}
+                    </a>
+                </div>
                 <ol class="max-w-3xl text-sm *:flex *:flex-wrap *:items-baseline *:gap-x-2 *:border-b *:border-zinc-100 *:py-1.5 [&_a]:font-medium [&_a]:text-blue-700 [&_a:hover]:underline [&_span]:text-zinc-600 [&_small]:ml-auto [&_small]:text-xs [&_small]:tabular-nums [&_small]:text-zinc-500">
                     @foreach ($springs as $spring)
                         @php
@@ -99,10 +105,33 @@
                                 $spring->geoCountry && $spring->country_id !== (int) $place->country_id ? $spring->geoCountry->displayName() : null,
                             ]);
                         @endphp
-                        <li><a href="{{ $springUrl($spring) }}">{{ $springName($spring) }}</a>@if ($details)<span>{{ implode(' · ', $details) }}</span>@endif<small>{{ implode(' · ', array_filter([$distance($spring->nearest_city_distance_km), number_format($spring->latitude, 5, '.', '').', '.number_format($spring->longitude, 5, '.', '')])) }}</small></li>
+                        <li><a href="{{ $springUrl($spring) }}">{{ $springName($spring) }}</a>@if ($details)<span>{{ implode(' · ', $details) }}</span>@endif<small>{{ implode(' · ', array_filter([$distance($spring->nearest_city_distance_km), number_format($spring->latitude, 5, '.', '').', '.number_format($spring->longitude, 5, '.', '')])) }}</small>
+                            @include('geography.evidence')
+                        </li>
                     @endforeach
                 </ol>
                 @include('geography.pages', ['paginator' => $springs])
+            </section>
+            @if ($neighbors->isNotEmpty())
+                <section class="grid max-w-3xl gap-3">
+                    <h2 class="text-xl font-semibold">{{ __('geography.neighbors') }}</h2>
+                    <ul class="grid gap-2 text-sm sm:grid-cols-2">
+                        @foreach ($neighbors as $neighbor)
+                            <li>
+                                <a class="font-medium text-blue-700 hover:underline" href="{{ localized_route('geography.cities.show', ['city' => $neighbor->slug]) }}">{{ $neighbor->displayName() }}</a>
+                                · {{ $distance($neighbor->distance_km) }} {{ $nearby->direction($place, $neighbor) }}
+                                · {{ trans_choice('geography.sources_count', $neighbor->sources_count) }}
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+            <section class="grid max-w-3xl gap-2 text-sm">
+                <h2 class="font-semibold">{{ __('geography.area') }}</h2>
+                <div class="flex flex-wrap gap-x-4 gap-y-2 text-blue-700">
+                    <a class="hover:underline" href="{{ route('agents.sources', ['bbox' => $area->parameter()]) }}">{{ __('geography.area_all') }}</a>
+                    <a class="hover:underline" href="{{ route('agents.sources', ['bbox' => $area->parameter(), 'has_reports' => 1]) }}">{{ __('geography.area_reports') }}</a>
+                </div>
             </section>
         @endif
     </main>
