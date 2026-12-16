@@ -4,6 +4,8 @@ namespace Tests;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Foundation\Application;
+use RuntimeException;
 
 trait CreatesApplication
 {
@@ -18,6 +20,20 @@ trait CreatesApplication
 
         $app->make(Kernel::class)->bootstrap();
 
+        $this->refuseNonTestingDatabase($app);
+
         return $app;
+    }
+
+    /**
+     * RefreshDatabase drops every table, so stop before it can reach a real database.
+     */
+    private function refuseNonTestingDatabase(Application $app): void
+    {
+        $database = $app->make('db')->connection()->getDatabaseName();
+
+        if (! $app->environment('testing') || ! in_array($database, ['test'], true)) {
+            throw new RuntimeException("Tests refused to run: environment [{$app->environment()}], database [{$database}].");
+        }
     }
 }
