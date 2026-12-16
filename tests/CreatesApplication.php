@@ -32,7 +32,7 @@ trait CreatesApplication
     {
         $database = $app->make('db')->connection()->getDatabaseName();
 
-        if (! $app->environment('testing') || ! in_array($database, ['test'], true)) {
+        if (! $app->environment('testing') || ! in_array($database, ['rodnik_test', 'rodnik_testing'], true)) {
             throw new RuntimeException("Tests refused to run: environment [{$app->environment()}], database [{$database}].");
         }
     }

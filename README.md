@@ -61,11 +61,11 @@ A single command:
 composer test
 ```
 
-It will run all tests in parallel. PEST is used for testing. It requires a MySQL database `test` with a user `test` and password `test` (see `.env.testing`). Tests drop all tables in it.
+It will run all tests in parallel. PEST is used for testing. It will required rodnik_today user to be able to create new tables and have all privileges on them.
 
 
 ```
-mysql -u root -e "GRANT ALL PRIVILEGES ON \`test%\`.* TO 'test'@'localhost'; FLUSH PRIVILEGES;"
+mysql -u root -e "GRANT ALL PRIVILEGES ON \`rodnik_testing%\`.* TO 'rodnik_testing'@'localhost'; FLUSH PRIVILEGES;"
 ```
 
 

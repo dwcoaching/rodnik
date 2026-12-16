@@ -19,16 +19,19 @@ caches and `.env` with the site. Run PHP tests in the separate copy
 ```sh
 rsync -a --delete --exclude=/.git --exclude=/.env --include=/.env.testing \
   --include='/public/build/***' --filter=':- .gitignore' ~/rodnik.today/ ~/rodnik-tests/
-cd ~/rodnik-tests && composer install -q && vendor/bin/pest tests/Feature/LocaleTest.php
+cd ~/rodnik-tests && composer install -q
+set -a; . ~/.test-db.env; set +a
+vendor/bin/pest tests/Feature/LocaleTest.php
 ```
 
 Repeat `rsync` after every edit. Edit and commit only in `~/rodnik.today`.
 
-- Tests use the MySQL database `test` (user `test`) from `.env.testing`. They
-  drop and recreate all its tables, so keep nothing there. If login fails, the
-  database has not been created yet: tell the user, do not use another one.
+- On this server, tests use the MySQL database `rodnik_test`. Its credentials are in
+  `~/.test-db.env`, outside Git: never print or commit them. They override
+  `.env.testing`, which holds the values for local development. Tests drop and
+  recreate all tables in that database, so keep nothing there.
 - `phpunit.xml` makes tests ignore the cached production config, and
-  `tests/CreatesApplication.php` refuses any database except `test`. Do not
+  `tests/CreatesApplication.php` refuses any other database. Do not
   remove either: without them `RefreshDatabase` would wipe the production database.
 - Never run `migrate:fresh`, `migrate:refresh`, `migrate:reset` or `db:wipe` in
   the live checkout.
