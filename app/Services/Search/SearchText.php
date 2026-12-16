@@ -71,7 +71,8 @@ final class SearchText
     public static function script(string $term): ?string
     {
         return match (true) {
-            preg_match('/\p{Cyrillic}/u', $term) === 1 => 'Cyrillic',
+            // Without "sc:" this also matches shared characters, such as the apostrophe "ʼ" in "xiʼan".
+            preg_match('/\p{sc:Cyrillic}/u', $term) === 1 => 'Cyrillic',
             preg_match('/\p{Latin}/u', $term) === 1 => 'Latin',
             default => null,
         };
