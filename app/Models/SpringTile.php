@@ -9,6 +9,8 @@ use App\Services\SourceRaster\RasterPyramid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
 
 class SpringTile extends Model
 {
@@ -72,7 +74,7 @@ class SpringTile extends Model
     {
         $springTiles = static::fromCoordinates($longitude, $latitude);
         $springTiles->each(function ($item) {
-            $item->deleteFile();
+            $item->isOverview() ? $item->markStale() : $item->deleteFile();
         });
 
         if (static::DISK === self::DISK) {
@@ -125,12 +127,53 @@ class SpringTile extends Model
         return '/'.$this->z.'/'.$this->x.'/'.$this->y.'.json';
     }
 
+    /**
+     * Overview tiles show a random sample of a huge area, so a slightly old one is as good as new.
+     */
+    public function isOverview(): bool
+    {
+        return $this->getLimit() > 0;
+    }
+
+    /**
+     * Ask tiles:daemon for a new file and keep serving the old one meanwhile.
+     *
+     * An overview tile takes seconds to build, and the world one changes with every spring. When
+     * its file was deleted instead, each visitor started a build of their own, and the OSM import,
+     * which touches a spring several times a second, took the site down for two hours.
+     */
+    public function markStale(): void
+    {
+        $this->generated_at = null;
+        $this->save();
+    }
+
     public function saveFile()
     {
-        Storage::disk(static::DISK)->put($this->path(), $this->geoJSON());
-
+        // Stamped before the springs are read: a change that lands during the build clears the
+        // stamp again, and the tile gets another build.
         $this->generated_at = now();
         $this->save();
+
+        try {
+            $this->replaceFile($this->geoJSON());
+        } catch (Throwable $exception) {
+            $this->markStale();
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Nginx serves these files directly, so it must never find a half-written one.
+     */
+    private function replaceFile(string $contents): void
+    {
+        $disk = Storage::disk(static::DISK);
+        $temporaryPath = $this->path().'.'.Str::random(8).'.tmp';
+
+        $disk->put($temporaryPath, $contents);
+        $disk->move($temporaryPath, $this->path());
     }
 
     public function deleteFile()

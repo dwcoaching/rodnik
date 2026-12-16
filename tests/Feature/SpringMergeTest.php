@@ -64,23 +64,28 @@ function putGeneratedTileFilesForSpring(Spring $spring): array
         Storage::disk(SpringTile::DISK)->put($tile->path(), '{}');
         $tile->generated_at = now();
         $tile->save();
-        $paths[] = [SpringTile::DISK, $tile->path()];
+        $paths[] = [SpringTile::DISK, $tile->path(), $tile];
     }
 
     foreach (WateredSpringTile::fromCoordinates($spring->longitude, $spring->latitude) as $tile) {
         Storage::disk(WateredSpringTile::DISK)->put($tile->path(), '{}');
         $tile->generated_at = now();
         $tile->save();
-        $paths[] = [WateredSpringTile::DISK, $tile->path()];
+        $paths[] = [WateredSpringTile::DISK, $tile->path(), $tile];
     }
 
     return $paths;
 }
 
-function expectTileFilesMissing(array $paths): void
+function expectTilesOutdated(array $paths): void
 {
-    foreach ($paths as [$disk, $path]) {
-        Storage::disk($disk)->assertMissing($path);
+    foreach ($paths as [$disk, $path, $tile]) {
+        expect($tile->fresh()->generated_at)->toBeNull();
+
+        // Overview tiles keep the old file until tiles:daemon builds a new one.
+        $tile->isOverview()
+            ? Storage::disk($disk)->assertExists($path)
+            : Storage::disk($disk)->assertMissing($path);
     }
 }
 
@@ -448,8 +453,8 @@ test('moved report invalidates both source and target tiles', function () {
 
     app(MoveReportToMergeTargetAction::class)($report);
 
-    expectTileFilesMissing($sourcePaths);
-    expectTileFilesMissing($targetPaths);
+    expectTilesOutdated($sourcePaths);
+    expectTilesOutdated($targetPaths);
 });
 
 test('moved report cannot move to hidden merge target spring', function () {

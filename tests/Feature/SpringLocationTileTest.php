@@ -22,7 +22,7 @@ beforeEach(function () {
     Queue::fake();
 });
 
-test('moving a source across tile boundaries removes cached old and new locations', function (string $tileClass, int $zoom) {
+test('moving a source across tile boundaries outdates cached old and new locations', function (string $tileClass, int $zoom) {
     $spring = Spring::factory()->create(['latitude' => 10.111111, 'longitude' => 20.222222]);
     Report::factory()->create(['spring_id' => $spring->id, 'from_osm' => null, 'hidden_at' => null]);
     $oldTiles = $tileClass::fromCoordinates($spring->longitude, $spring->latitude);
@@ -40,7 +40,10 @@ test('moving a source across tile boundaries removes cached old and new location
     app(PatchSpringsLocationAction::class)($spring, ['latitude' => 40.555555, 'longitude' => 50.666666]);
 
     foreach ($oldTiles->merge($newTiles)->unique('id') as $tile) {
-        Storage::disk($tileClass::DISK)->assertMissing($tile->path());
+        // Overview tiles keep the old file until tiles:daemon builds a new one.
+        $tile->isOverview()
+            ? Storage::disk($tileClass::DISK)->assertExists($tile->path())
+            : Storage::disk($tileClass::DISK)->assertMissing($tile->path());
         expect($tile->fresh()->generated_at)->toBeNull();
     }
 

@@ -42,23 +42,28 @@ function transferTestGeneratedTilePathsForSpring(Spring $spring): array
         Storage::disk(SpringTile::DISK)->put($tile->path(), '{}');
         $tile->generated_at = now();
         $tile->save();
-        $paths[] = [SpringTile::DISK, $tile->path()];
+        $paths[] = [SpringTile::DISK, $tile->path(), $tile];
     }
 
     foreach (WateredSpringTile::fromCoordinates($spring->longitude, $spring->latitude) as $tile) {
         Storage::disk(WateredSpringTile::DISK)->put($tile->path(), '{}');
         $tile->generated_at = now();
         $tile->save();
-        $paths[] = [WateredSpringTile::DISK, $tile->path()];
+        $paths[] = [WateredSpringTile::DISK, $tile->path(), $tile];
     }
 
     return $paths;
 }
 
-function transferTestExpectTileFilesMissing(array $paths): void
+function transferTestExpectTilesOutdated(array $paths): void
 {
-    foreach ($paths as [$disk, $path]) {
-        Storage::disk($disk)->assertMissing($path);
+    foreach ($paths as [$disk, $path, $tile]) {
+        expect($tile->fresh()->generated_at)->toBeNull();
+
+        // Overview tiles keep the old file until tiles:daemon builds a new one.
+        $tile->isOverview()
+            ? Storage::disk($disk)->assertExists($path)
+            : Storage::disk($disk)->assertMissing($path);
     }
 }
 
@@ -94,8 +99,8 @@ test('report transfer invalidates source and target map tiles', function () {
 
     app(TransferReportToSpringAction::class)($report, $target->id);
 
-    transferTestExpectTileFilesMissing($sourcePaths);
-    transferTestExpectTileFilesMissing($targetPaths);
+    transferTestExpectTilesOutdated($sourcePaths);
+    transferTestExpectTilesOutdated($targetPaths);
 });
 
 test('report transfer rejects transferring to the same water source', function () {

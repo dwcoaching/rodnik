@@ -25,6 +25,22 @@ final class OverpassBatch extends Model
     public const MAXIMUM_FETCH_PASSES = 200;
 
     /**
+     * After this long without progress a parsing batch counts as dead, see {@see self::isParsing()}.
+     */
+    public const PARSING_STALLED_HOURS = 3;
+
+    /**
+     * Whether an import is writing springs right now.
+     */
+    public static function isParsing(): bool
+    {
+        return self::query()
+            ->where('parse_status', 'parsing')
+            ->where('updated_at', '>', now()->subHours(self::PARSING_STALLED_HOURS))
+            ->exists();
+    }
+
+    /**
      * @return HasMany<OverpassImport, $this>
      */
     public function overpassImports(): HasMany
@@ -248,6 +264,7 @@ final class OverpassBatch extends Model
         // finished by the call at the end.
         if ($dueImports->isNotEmpty()) {
             $this->parse_status = 'parsing';
+            $this->save();
         }
 
         foreach ($dueImports as $dueImport) {
