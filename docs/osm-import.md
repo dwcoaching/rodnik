@@ -94,6 +94,6 @@ Equivalents to the automated batch flow (not scheduled):
 
 - Fetch→Parse gated on **100% coverage** of 64,800 cells
 - Failed/remarked imports are **subdivided and retried recursively**
-- While a batch is parsing, outdated overview tiles (zoom 0 and 5) keep their old files; `tiles:daemon` builds them once after it ends. Detailed tiles (zoom 8) are rebuilt during the import
+- While a batch is parsing, outdated overview tiles (zoom 0 and 5) keep their old files; `tiles:daemon` builds them once after it ends. Detailed tiles (zoom 8) are rebuilt during the import. Edits by hand remove the zoom 5 and 8 files at once, also during an import; only the world tile waits
 - Parse triggers per-import; cleanup + artifact removal run **in parallel** at end
 - Response JSONs persisted at `storage/app/overpass/responses/{id}.json`

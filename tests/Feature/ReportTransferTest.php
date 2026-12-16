@@ -60,8 +60,8 @@ function transferTestExpectTilesOutdated(array $paths): void
     foreach ($paths as [$disk, $path, $tile]) {
         expect($tile->fresh()->generated_at)->toBeNull();
 
-        // Overview tiles keep the old file until tiles:daemon builds a new one.
-        $tile->isOverview()
+        // The world tile keeps the old file until tiles:daemon builds a new one.
+        $tile->isWorld()
             ? Storage::disk($disk)->assertExists($path)
             : Storage::disk($disk)->assertMissing($path);
     }

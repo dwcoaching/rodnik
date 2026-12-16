@@ -279,15 +279,15 @@ final class Overpass
             $revision->revision_type = 'from_osm';
             $revision->spring_id = $spring->id;
             $revision->save();
-            $spring->invalidateTiles();
+            $spring->invalidateTiles(byImport: true);
 
             if ($oldLat !== null && $oldLon !== null
                 && ((float) $oldLat !== (float) $spring->latitude || (float) $oldLon !== (float) $spring->longitude)) {
-                SpringTile::invalidate($oldLon, $oldLat);
-                WateredSpringTile::invalidate($oldLon, $oldLat);
+                SpringTile::invalidate($oldLon, $oldLat, byImport: true);
+                WateredSpringTile::invalidate($oldLon, $oldLat, byImport: true);
             }
         } elseif (! $springExists) {
-            $spring->invalidateTiles();
+            $spring->invalidateTiles(byImport: true);
             StatisticsService::invalidateSpringsCount();
         }
 

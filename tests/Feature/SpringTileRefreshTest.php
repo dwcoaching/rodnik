@@ -23,8 +23,22 @@ beforeEach(function () {
     )['features'];
 });
 
-test('a changed spring leaves overview files in place and removes the detailed one', function () {
-    $this->spring->invalidateTiles();
+test('an edit by hand shows up on the next request at every zoom but the world one', function () {
+    $added = Spring::factory()->create(['latitude' => 10.111111, 'longitude' => 20.222222]);
+    $added->invalidateTiles();
+
+    Storage::disk(SpringTile::DISK)->assertExists($this->tiles[0]->path());
+
+    foreach ([5, 8] as $zoom) {
+        Storage::disk(SpringTile::DISK)->assertMissing($this->tiles[$zoom]->path());
+
+        $features = $this->get('/tiles'.$this->tiles[$zoom]->path())->assertOk()->json('features');
+        expect(array_column($features, 'id'))->toContain($added->id);
+    }
+});
+
+test('an import leaves overview files in place and removes the detailed one', function () {
+    $this->spring->invalidateTiles(byImport: true);
 
     Storage::disk(SpringTile::DISK)->assertExists($this->tiles[0]->path());
     Storage::disk(SpringTile::DISK)->assertExists($this->tiles[5]->path());
@@ -35,7 +49,7 @@ test('a changed spring leaves overview files in place and removes the detailed o
 
 test('outdated tiles are built again in the background', function () {
     Spring::factory()->create(['latitude' => 10.111111, 'longitude' => 20.222222]);
-    $this->spring->invalidateTiles();
+    $this->spring->invalidateTiles(byImport: true);
 
     expect(($this->readTile)(0))->toHaveCount(1);
 
@@ -53,7 +67,7 @@ test('overview tiles wait for the end of an OSM import', function () {
     $batch = new OverpassBatch;
     $batch->parse_status = 'parsing';
     $batch->save();
-    $this->spring->invalidateTiles();
+    $this->spring->invalidateTiles(byImport: true);
 
     $this->artisan('tiles:generate-global')->assertSuccessful();
 
@@ -73,7 +87,7 @@ test('an import that died does not hold overview tiles back forever', function (
     $batch = new OverpassBatch;
     $batch->parse_status = 'parsing';
     $batch->save();
-    $this->spring->invalidateTiles();
+    $this->spring->invalidateTiles(byImport: true);
 
     $this->travel(OverpassBatch::PARSING_STALLED_HOURS + 1)->hours();
     $this->artisan('tiles:generate-global')->assertSuccessful();

@@ -191,10 +191,10 @@ final class Spring extends Model
         return 'Water source';
     }
 
-    public function invalidateTiles()
+    public function invalidateTiles(bool $byImport = false)
     {
-        SpringTile::invalidate($this->longitude, $this->latitude);
-        WateredSpringTile::invalidate($this->longitude, $this->latitude);
+        SpringTile::invalidate($this->longitude, $this->latitude, $byImport);
+        WateredSpringTile::invalidate($this->longitude, $this->latitude, $byImport);
     }
 
     public function updateFromOSM($key, $newValue, SpringRevision $revision)

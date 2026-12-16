@@ -40,8 +40,8 @@ test('moving a source across tile boundaries outdates cached old and new locatio
     app(PatchSpringsLocationAction::class)($spring, ['latitude' => 40.555555, 'longitude' => 50.666666]);
 
     foreach ($oldTiles->merge($newTiles)->unique('id') as $tile) {
-        // Overview tiles keep the old file until tiles:daemon builds a new one.
-        $tile->isOverview()
+        // The world tile keeps the old file until tiles:daemon builds a new one.
+        $tile->isWorld()
             ? Storage::disk($tileClass::DISK)->assertExists($tile->path())
             : Storage::disk($tileClass::DISK)->assertMissing($tile->path());
         expect($tile->fresh()->generated_at)->toBeNull();

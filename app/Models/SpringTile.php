@@ -70,11 +70,19 @@ class SpringTile extends Model
         return $springTiles;
     }
 
-    public static function invalidate($longitude, $latitude)
+    /**
+     * Someone who edits a spring has to find the change on the map at once, so the files around it
+     * are removed and the next request builds them. The world tile is the exception: every visitor
+     * loads it, it takes seconds to build, and it shows a random sample anyway. An import changes
+     * thousands of springs nobody is watching, so it leaves all overview tiles to the background.
+     */
+    public static function invalidate($longitude, $latitude, bool $byImport = false)
     {
         $springTiles = static::fromCoordinates($longitude, $latitude);
-        $springTiles->each(function ($item) {
-            $item->isOverview() ? $item->markStale() : $item->deleteFile();
+        $springTiles->each(function ($item) use ($byImport) {
+            $item->isWorld() || ($byImport && $item->isOverview())
+                ? $item->markStale()
+                : $item->deleteFile();
         });
 
         if (static::DISK === self::DISK) {
@@ -133,6 +141,11 @@ class SpringTile extends Model
     public function isOverview(): bool
     {
         return $this->getLimit() > 0;
+    }
+
+    public function isWorld(): bool
+    {
+        return (int) $this->z === 0;
     }
 
     /**
