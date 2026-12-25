@@ -69,8 +69,10 @@ final class RouteServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('tracks-upload', function (Request $request) {
-            if ($request->user() !== null) {
-                return Limit::perMinute(30)->by('user:'.$request->user()->id);
+            // The API route is public, so a bearer token has to be read explicitly.
+            $user = $request->user() ?? $request->user('sanctum');
+            if ($user !== null) {
+                return Limit::perMinute(30)->by('user:'.$user->id);
             }
 
             return [
@@ -86,6 +88,16 @@ final class RouteServiceProvider extends ServiceProvider
                 Limit::perHour(3)->by('api-register:'.$request->ip())
                     ->after(fn ($response): bool => $response->getStatusCode() === 201),
                 Limit::perMinute(10)->by('api-register-attempts:'.$request->ip()),
+            ];
+        });
+
+        RateLimiter::for('api-forgot-password', function (Request $request) {
+            // Runs before validation, so the email can still be anything.
+            $email = is_string($request->input('email')) ? Str::lower(Str::transliterate($request->input('email'))) : '';
+
+            return [
+                Limit::perMinute(5)->by('api-forgot-password:'.$email.'|'.$request->ip()),
+                Limit::perHour(30)->by('api-forgot-password-ip:'.$request->ip()),
             ];
         });
 

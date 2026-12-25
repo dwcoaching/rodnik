@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\CurrentUserController;
 use App\Http\Controllers\Api\V1\ExportedAreasController;
+use App\Http\Controllers\Api\V1\PasswordResetLinkController;
 use App\Http\Controllers\Api\V1\PhotoController;
 use App\Http\Controllers\Api\V1\RegistrationController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReportPhotoController;
 use App\Http\Controllers\Api\V1\SpringController;
+use App\Http\Controllers\Api\V1\TrackController;
+use App\Http\Controllers\Api\V1\TrackSpringController;
 use App\Http\Controllers\Api\V1\UserReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,8 +35,22 @@ Route::post('auth/register', [RegistrationController::class, 'store'])
     ->middleware('throttle:api-register')
     ->name('api.v1.auth.register');
 
+Route::post('auth/forgot-password', [PasswordResetLinkController::class, 'store'])
+    ->middleware('throttle:api-forgot-password')
+    ->name('api.v1.auth.forgot-password');
+
+Route::get('springs', [SpringController::class, 'index'])
+    ->name('api.v1.springs.index');
 Route::get('springs/{spring}', [SpringController::class, 'show'])
     ->name('api.v1.springs.show');
+
+Route::post('tracks', [TrackController::class, 'store'])
+    ->middleware('throttle:tracks-upload')
+    ->name('api.v1.tracks.store');
+Route::get('tracks/{track}/springs', [TrackSpringController::class, 'index'])
+    ->where('track', '[a-zA-Z0-9]{10}')
+    ->middleware('throttle:60,1,api-track-springs')
+    ->name('api.v1.tracks.springs.index');
 
 Route::get('users/{user}/reports', [UserReportController::class, 'index'])
     ->whereNumber('user')

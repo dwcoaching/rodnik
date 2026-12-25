@@ -21,11 +21,15 @@ name('docs.api');
             ['POST', '/auth/register', 'no', '201'],
             ['POST', '/auth/token', 'no', '200'],
             ['DELETE', '/auth/token', 'required', '204'],
+            ['POST', '/auth/forgot-password', 'no', '202'],
             ['GET', '/me', 'required', '200'],
             ['DELETE', '/me', 'required', '204'],
             ['GET', '/springs/{spring}', 'no', '200'],
+            ['GET', '/springs?ids={ids}', 'no', '200'],
             ['POST', '/springs', 'required', '201'],
             ['DELETE', '/springs/{spring}', 'owner', '204'],
+            ['POST', '/tracks', 'optional', '201'],
+            ['GET', '/tracks/{token}/springs', 'no', '200'],
             ['GET', '/users/{user}/reports', 'optional', '200'],
             ['POST', '/reports', 'required', '201'],
             ['PATCH', '/reports/{report}', 'owner', '200'],
@@ -75,6 +79,9 @@ name('docs.api');
                     <tr><td>{{ __('api.rate_limits.general') }}</td><td>{{ __('api.rate_limits.general_limit') }}</td></tr>
                     <tr><td><code>POST /auth/token</code></td><td>{{ __('api.rate_limits.token_limit') }}</td></tr>
                     <tr><td><code>POST /auth/register</code></td><td>{{ __('api.rate_limits.register_limit') }}</td></tr>
+                    <tr><td><code>POST /auth/forgot-password</code></td><td>{{ __('api.rate_limits.forgot_limit') }}</td></tr>
+                    <tr><td><code>POST /tracks</code></td><td>{{ __('api.rate_limits.tracks_limit') }}</td></tr>
+                    <tr><td><code>GET /tracks/{token}/springs</code></td><td>{{ __('api.rate_limits.track_springs_limit') }}</td></tr>
                     <tr><td><code>POST /springs</code></td><td>{{ __('api.rate_limits.springs_limit') }}</td></tr>
                     <tr><td><code>POST /reports</code></td><td>{{ __('api.rate_limits.reports_limit') }}</td></tr>
                 </tbody>
@@ -151,6 +158,13 @@ name('docs.api');
 }</code></pre>
         <p>{{ __('api.auth.token_storage') }}</p>
 
+        <h3 id="forgot-password">{{ __('api.auth.forgot_title') }}</h3>
+        <pre><code>curl -X POST '{{ $apiBaseUrl }}/auth/forgot-password' \
+  -H 'Accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{"email": "user@example.com"}'</code></pre>
+        <p>{!! __('api.auth.forgot_note') !!}</p>
+
         <h3 id="current-user">{{ __('api.auth.me_title') }}</h3>
         <pre><code>curl '{{ $apiBaseUrl }}/me' \
   -H 'Accept: application/json' \
@@ -225,6 +239,22 @@ name('docs.api');
         <p>{!! __('api.spring.enums') !!}</p>
         <p>{!! __('api.spring.hidden') !!}</p>
 
+        <h3 id="get-springs">{{ __('api.spring.list_title') }}</h3>
+        <pre><code>curl '{{ $apiBaseUrl }}/springs?ids=123,45,78' \
+  -H 'Accept: application/json'</code></pre>
+        <pre><code>{
+  "data": [
+    { "id": 123, "...": "the same source fields as above" },
+    { "id": 90, "...": "the same source fields as above" }
+  ],
+  "meta": {
+    "missing": [78],
+    "redirects": { "45": 90 }
+  }
+}</code></pre>
+        <p>{!! __('api.spring.list_intro') !!}</p>
+        <p>{!! __('api.spring.list_meta') !!}</p>
+
         <h3 id="create-spring">{{ __('api.spring.create_title') }}</h3>
         <pre><code>curl -X POST '{{ $apiBaseUrl }}/springs' \
   -H 'Accept: application/json' \
@@ -248,6 +278,42 @@ name('docs.api');
 
         <h3 id="map-discovery">{{ __('api.spring.map_title') }}</h3>
         <p>{!! __('api.spring.map', ['tiles' => e($siteUrl.'/tiles/{z}/{x}/{y}.json')]) !!}</p>
+
+        <h2 id="tracks">{{ __('api.tracks.title') }}</h2>
+
+        <h3 id="upload-track">{{ __('api.tracks.store_title') }}</h3>
+        <pre><code>curl -X POST '{{ $apiBaseUrl }}/tracks' \
+  -H 'Accept: application/json' \
+  -F 'gpx=@walk.gpx' \
+  -F 'name=Sunday walk'</code></pre>
+        <pre><code>{
+  "data": {
+    "token": "Ab3dE5gH7j",
+    "name": "Sunday walk",
+    "distance_km": 18.4,
+    "springs_url": "{{ $apiBaseUrl }}/tracks/Ab3dE5gH7j/springs"
+  }
+}</code></pre>
+        <p>{!! __('api.tracks.store_intro') !!}</p>
+        <p>{!! __('api.tracks.store_response') !!}</p>
+        <p>{!! __('api.tracks.store_privacy') !!}</p>
+
+        <h3 id="track-springs">{{ __('api.tracks.springs_title') }}</h3>
+        <pre><code>curl '{{ $apiBaseUrl }}/tracks/Ab3dE5gH7j/springs?page=1' \
+  -H 'Accept: application/json'</code></pre>
+        <pre><code>{
+  "data": [
+    {
+      "id": 123,
+      "...": "the same source fields as above",
+      "track": { "along_m": 5560, "offset_m": 445 }
+    }
+  ],
+  "links": { "...": "as in other paginated lists" },
+  "meta": { "current_page": 1, "last_page": 3, "per_page": 100, "total": 245 }
+}</code></pre>
+        <p>{!! __('api.tracks.springs_intro') !!}</p>
+        <p>{!! __('api.tracks.springs_errors') !!}</p>
 
         <h2 id="reports">{{ __('api.reports.title') }}</h2>
         <p>{!! __('api.reports.translations') !!}</p>

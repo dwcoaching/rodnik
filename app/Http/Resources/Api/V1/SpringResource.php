@@ -11,6 +11,43 @@ use Illuminate\Http\Resources\Json\JsonResource;
 final class SpringResource extends JsonResource
 {
     /**
+     * Everything a full source needs, newest reports first, loaded at once for any number of sources.
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function relations(): array
+    {
+        return [
+            'geoCountry',
+            'geoRegion',
+            'nearestCity',
+            'visibleReports' => fn ($reports) => $reports
+                ->select([
+                    'id',
+                    'spring_id',
+                    'user_id',
+                    'visited_at',
+                    'state',
+                    'quality',
+                    'access_limited',
+                    'littered',
+                    'broken',
+                    'comment',
+                    'created_at',
+                    'updated_at',
+                ])
+                ->with([
+                    'user:id,name,profile_photo_path',
+                    'photos:id,report_id,extension,width,height,order',
+                    'translation',
+                ])
+                ->orderByRaw('COALESCE(visited_at, created_at) DESC')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id'),
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
