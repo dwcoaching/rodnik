@@ -44,6 +44,8 @@ test('a signed-in user can create a source with a name and type in one request',
         ->assertJsonPath('data.latitude', 40.18)
         ->assertJsonPath('data.longitude', 44.51);
 
+    expect($spring->created_by)->toBe($user->id);
+
     $revision = SpringRevision::query()->sole();
     expect($revision->user_id)->toBe($user->id)
         ->and($revision->spring_id)->toBe($spring->id)

@@ -601,6 +601,7 @@ return [
     ],
 
     'actions' => [
+        'spring_has_other_contributions' => 'Other people have contributed to this water source, so it cannot be deleted.',
         'merge_osm_source' => 'A water source that is still in OpenStreetMap cannot be merged: the next import would bring it back. Delete it from OpenStreetMap first.',
         'merge_target_ineligible' => 'The target water source does not exist or is not eligible.',
         'merge_target_too_far' => 'The target water source is farther than :distance meters away.',

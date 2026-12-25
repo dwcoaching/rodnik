@@ -40,6 +40,7 @@ final class Spring extends Model
 
     protected $casts = [
         'geocoded_at' => 'datetime',
+        'created_by' => 'integer',
         'country_id' => 'integer',
         'region_id' => 'integer',
         'nearest_city_id' => 'integer',
@@ -262,6 +263,21 @@ final class Spring extends Model
         }
 
         return true;
+    }
+
+    /**
+     * Whether anything but this user's own reports and edits is attached to the source. A missing
+     * author counts as somebody else: it is a guest, a deleted account or an import.
+     */
+    public function hasContributionsBeyond(User $user): bool
+    {
+        $byOthers = fn (Builder $query) => $query->whereNull('user_id')->orWhere('user_id', '!=', $user->id);
+
+        return $this->isOsmTracked()
+            || $this->redirect_to_spring_id !== null
+            || $this->redirectedFrom()->exists()
+            || $this->visibleReports()->where($byOthers)->exists()
+            || $this->springRevisions()->where($byOthers)->exists();
     }
 
     public function isOsmTracked()

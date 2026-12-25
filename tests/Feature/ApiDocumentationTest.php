@@ -60,6 +60,7 @@ test('the api documentation is public, indexable and lists every endpoint', func
         ->assertSee('/photos/{photo}')
         ->assertSee('POST /springs')
         ->assertSee('Delete the account')
+        ->assertSee('Delete a source')
         ->assertSee('Rate limits')
         ->assertSee('Recommended save workflow')
         ->assertSee('Create the report before uploading photos')
@@ -86,6 +87,7 @@ test('the api documentation has a russian version with the same structure', func
         ->assertSee('Добавить источник')
         ->assertSee('Отчёты пользователя')
         ->assertSee('Удалить аккаунт')
+        ->assertSee('Удалить источник')
         ->assertSee('/users/{user}/reports')
         ->assertDontSee('api.');
 

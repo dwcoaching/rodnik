@@ -55,6 +55,7 @@ final class PostSpringsAction
             $spring->type = $attributes['type'];
         }
 
+        $spring->created_by = $user->id;
         $spring->save();
         $revision->user_id = $user->id;
         $revision->spring_id = $spring->id;

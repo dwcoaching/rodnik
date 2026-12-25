@@ -149,6 +149,19 @@ test('removing account attribution preserves revision order and the latest sprin
         ->and((float) $spring->getRodnikLongitude())->toBe((float) $newer->new_longitude);
 });
 
+test('account deletion keeps the sources a user added and forgets who added them', function () {
+    $user = User::factory()->create();
+    $own = Spring::factory()->create(['created_by' => $user->id, 'updated_at' => now()->subDays(3)]);
+    $foreign = Spring::factory()->create(['created_by' => User::factory()->create()->id]);
+    $this->actingAs($user);
+
+    app(DeleteAccountAction::class)($user);
+
+    expect($own->fresh()->created_by)->toBeNull()
+        ->and($own->fresh()->updated_at->equalTo($own->updated_at))->toBeTrue()
+        ->and($foreign->fresh()->created_by)->toBe($foreign->created_by);
+});
+
 test('another authenticated user cannot delete an account', function () {
     $user = User::factory()->create();
     $other = User::factory()->create();

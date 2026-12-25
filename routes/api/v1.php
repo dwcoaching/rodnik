@@ -50,6 +50,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('springs', [SpringController::class, 'store'])
         ->middleware('throttle:api-springs')
         ->name('api.v1.springs.store');
+    Route::delete('springs/{spring}', [SpringController::class, 'destroy'])
+        ->name('api.v1.springs.destroy');
 
     Route::post('reports', [ReportController::class, 'store'])
         ->middleware('throttle:api-reports')

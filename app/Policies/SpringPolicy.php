@@ -58,7 +58,7 @@ class SpringPolicy
     }
 
     /**
-     * Determine whether the user can delete the model.
+     * Only the user who added the source. Whether it can still go is up to HideSpringAction.
      *
      * @param User $user
      * @param Spring $spring
@@ -66,7 +66,7 @@ class SpringPolicy
      */
     public function delete(User $user, Spring $spring)
     {
-        //
+        return $spring->created_by === $user->id;
     }
 
     /**

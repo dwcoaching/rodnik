@@ -25,6 +25,7 @@ name('docs.api');
             ['DELETE', '/me', 'required', '204'],
             ['GET', '/springs/{spring}', 'no', '200'],
             ['POST', '/springs', 'required', '201'],
+            ['DELETE', '/springs/{spring}', 'owner', '204'],
             ['GET', '/users/{user}/reports', 'optional', '200'],
             ['POST', '/reports', 'required', '201'],
             ['PATCH', '/reports/{report}', 'owner', '200'],
@@ -238,6 +239,12 @@ name('docs.api');
         <p>{!! __('api.spring.create_intro') !!} {!! collect(\App\Models\Spring::TYPES)->map(fn (string $type): string => '<code>'.e($type).'</code>')->implode(', ') !!}.</p>
         <p>{!! __('api.spring.create_response') !!}</p>
         <p>{{ __('api.spring.create_duplicates') }}</p>
+
+        <h3 id="delete-spring">{{ __('api.spring.delete_title') }}</h3>
+        <pre><code>curl -X DELETE '{{ $apiBaseUrl }}/springs/123' \
+  -H 'Accept: application/json' \
+  -H 'Authorization: Bearer TOKEN'</code></pre>
+        <p>{!! __('api.spring.delete') !!}</p>
 
         <h3 id="map-discovery">{{ __('api.spring.map_title') }}</h3>
         <p>{!! __('api.spring.map', ['tiles' => e($siteUrl.'/tiles/{z}/{x}/{y}.json')]) !!}</p>
